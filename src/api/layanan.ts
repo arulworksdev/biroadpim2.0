@@ -51,6 +51,15 @@ const DEFAULT_FOTO_RESMI: FotoResmiItem[] = [
     resolusi: 'HD 300 DPI',
     status: 'Aktif',
   },
+  {
+    id: 'fresmi-4',
+    nama: 'Eddy Nicolas Lesnusa, S.Sos.',
+    jabatan: 'Kepala Biro Administrasi Pimpinan',
+    busana: 'Pakaian PDH Korpri & Jas Kedinasan',
+    fotoUrl: '/assets/Logo-05.png',
+    resolusi: 'HD 300 DPI',
+    status: 'Aktif',
+  },
 ];
 
 const DEFAULT_PIDATO: PidatoItem[] = [

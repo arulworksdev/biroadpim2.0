@@ -135,7 +135,7 @@ const DEFAULT_PIMPINAN: ProfilPimpinanItem[] = [
     nama: 'Eddy Nicolas Lesnusa, S.Sos.',
     jabatan: 'Kepala Biro Administrasi Pimpinan',
     role: 'kabiro',
-    foto: '',
+    foto: '/assets/Logo-05.png',
     masaJabatan: 'Kepala Biro Administrasi Pimpinan',
     deskripsi: 'Memimpin pengelolaan keprotokolan, materi komunikasi pimpinan, dan administrasi operasional internal biro.',
   },
