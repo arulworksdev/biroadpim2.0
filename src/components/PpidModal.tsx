@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { X, Search, FileText, Download, Eye, CheckCircle2, ShieldCheck, Send, Clock, ExternalLink } from 'lucide-react';
 import { MOCK_PPID_DOCS, PpidDocument } from '../data/mockData';
@@ -76,7 +77,7 @@ export const PpidModal: React.FC<PpidModalProps> = ({ isOpen, onClose }) => {
     }
   };
 
-  return (
+  return createPortal(
     <AnimatePresence>
       <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-md overflow-y-auto">
         <motion.div
@@ -216,7 +217,7 @@ export const PpidModal: React.FC<PpidModalProps> = ({ isOpen, onClose }) => {
                       Permohonan Informasi Berhasil Dikirim!
                     </h4>
                     <p className="text-xs text-emerald-700 mt-1">
-                      Nomor Tiket Anda: <span className="font-mono font-bold">PPID-2024-8891</span>.
+                      Nomor Tiket Anda: <span className="font-mono font-bold">{ticketNum || 'PPID-2024-8891'}</span>.
                       Tim PPID Biro Adpim akan memproses dalam maksimal 3 hari kerja.
                     </p>
                   </motion.div>
@@ -310,11 +311,14 @@ export const PpidModal: React.FC<PpidModalProps> = ({ isOpen, onClose }) => {
               </div>
             )}
           </div>
+        </motion.div>
 
-          {/* PDF In-App Preview Sub-modal */}
-          {previewDoc && (
-            <div className="absolute inset-0 bg-white z-30 p-6 flex flex-col rounded-3xl overflow-hidden animate-fadeIn">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-gray-200">
+        {/* PDF In-App Preview Sub-modal (Root Level Overlay for Vercel & Production) */}
+        {previewDoc && (
+          <div className="fixed inset-0 z-[100] flex items-center justify-center p-3 sm:p-6 bg-black/75 backdrop-blur-md animate-fadeIn">
+            <div className="bg-white max-w-4xl w-full h-[92vh] p-5 sm:p-8 rounded-3xl border border-gray-100 shadow-2xl relative z-10 flex flex-col overflow-hidden">
+              {/* Preview Header */}
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-gray-200 shrink-0">
                 <div className="flex items-center gap-3">
                   <div className="p-2.5 bg-emerald-50 text-emerald-800 rounded-2xl shrink-0">
                     <FileText className="w-6 h-6 text-adpim-primary" />
@@ -335,16 +339,28 @@ export const PpidModal: React.FC<PpidModalProps> = ({ isOpen, onClose }) => {
 
                 <div className="flex items-center gap-2 self-end sm:self-auto shrink-0">
                   {previewDoc.downloadUrl && previewDoc.downloadUrl !== '#' && (
-                    <a
-                      href={previewDoc.downloadUrl}
-                      download
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="px-4 py-2 bg-adpim-primary text-white rounded-full text-xs font-bold hover:bg-adpim-primary-hover transition-all inline-flex items-center gap-1.5 shadow-sm"
-                    >
-                      <Download className="w-3.5 h-3.5" />
-                      <span>Unduh Berkas</span>
-                    </a>
+                    <>
+                      <a
+                        href={previewDoc.downloadUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="px-3.5 py-2 bg-gray-100 text-gray-700 rounded-full text-xs font-bold hover:bg-gray-200 transition-all inline-flex items-center gap-1.5"
+                        title="Buka Dokumen di Tab Baru"
+                      >
+                        <ExternalLink className="w-3.5 h-3.5" />
+                        <span>Tab Baru</span>
+                      </a>
+                      <a
+                        href={previewDoc.downloadUrl}
+                        download
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="px-4 py-2 bg-adpim-primary text-white rounded-full text-xs font-bold hover:bg-adpim-primary-hover transition-all inline-flex items-center gap-1.5 shadow-sm"
+                      >
+                        <Download className="w-3.5 h-3.5" />
+                        <span>Unduh PDF</span>
+                      </a>
+                    </>
                   )}
                   <button
                     onClick={() => setPreviewDoc(null)}
@@ -356,11 +372,12 @@ export const PpidModal: React.FC<PpidModalProps> = ({ isOpen, onClose }) => {
                 </div>
               </div>
 
+              {/* Preview Content Area */}
               <div className="flex-1 my-3 bg-gray-100/90 rounded-2xl border border-gray-200 overflow-hidden relative flex flex-col">
                 {previewDoc.downloadUrl && (previewDoc.downloadUrl.startsWith('blob:') || previewDoc.downloadUrl.startsWith('http') || previewDoc.downloadUrl.endsWith('.pdf')) ? (
                   <iframe
                     src={previewDoc.downloadUrl}
-                    className="w-full h-full border-0 min-h-[440px]"
+                    className="w-full h-full border-0 min-h-[460px]"
                     title={previewDoc.title}
                   />
                 ) : (
@@ -430,9 +447,10 @@ export const PpidModal: React.FC<PpidModalProps> = ({ isOpen, onClose }) => {
                 )}
               </div>
             </div>
-          )}
-        </motion.div>
+          </div>
+        )}
       </div>
-    </AnimatePresence>
+    </AnimatePresence>,
+    document.body
   );
 };
