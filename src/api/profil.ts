@@ -1,5 +1,6 @@
 import { ApiResponse } from './types';
 import { logsApi } from './logs';
+import { supabase } from '../db/supabaseClient';
 
 export interface TentangKamiData {
   deskripsi: string;
@@ -178,43 +179,70 @@ const DEFAULT_KEPEGAWAIAN: KepegawaianData = {
   pendidikan: {
     s3: 0,
     s2: 10,
-    s1: 70,
-    d4: 4,
-    d3: 1,
-    sma: 0,
+    s1: 45,
+    d4: 2,
+    d3: 5,
+    sma: 23,
     smp: 0,
     sd: 0,
   },
   layananList: [
-    'Usul Kenaikan Pangkat & Gaji Berkala',
-    'Pengajuan Cuti & Izin Dinas',
-    'Pencatatan Presensi Digital SKP',
-    'Layanan Diklat & Pengembangan Kompetensi',
+    'Subbagian Administrasi Pimpinan',
+    'Subbagian Materi & Komunikasi Pimpinan',
+    'Subbagian Protokol',
   ],
-};
-
-const STORAGE_KEYS = {
-  TENTANG_KAMI: 'adpim_cms_tentang_kami',
-  PIMPINAN: 'adpim_cms_pimpinan',
-  KEPEGAWAIAN: 'adpim_cms_kepegawaian_v2',
 };
 
 export const profilApi = {
   // --- TENTANG KAMI ---
   async getTentangKami(): Promise<ApiResponse<TentangKamiData>> {
     try {
-      const saved = localStorage.getItem(STORAGE_KEYS.TENTANG_KAMI);
-      if (saved) {
-        return { success: true, data: JSON.parse(saved) };
+      const { data, error } = await supabase
+        .from('tentang_kami')
+        .select('*')
+        .eq('id', 'default')
+        .maybeSingle();
+
+      if (data) {
+        return {
+          success: true,
+          data: {
+            deskripsi: data.deskripsi,
+            visi: data.visi,
+            misi: data.misi || [],
+            tupoksi: data.tupoksi || [],
+          },
+        };
       }
+
+      // Auto-seed to Supabase if table is empty
+      await supabase.from('tentang_kami').upsert({
+        id: 'default',
+        deskripsi: DEFAULT_TENTANG_KAMI.deskripsi,
+        visi: DEFAULT_TENTANG_KAMI.visi,
+        misi: DEFAULT_TENTANG_KAMI.misi,
+        tupoksi: DEFAULT_TENTANG_KAMI.tupoksi,
+      });
     } catch (e) {
-      console.error(e);
+      console.error('Error in getTentangKami:', e);
     }
     return { success: true, data: DEFAULT_TENTANG_KAMI };
   },
 
   async updateTentangKami(data: TentangKamiData, actor: string = 'Admin Kehumasan'): Promise<ApiResponse<TentangKamiData>> {
-    localStorage.setItem(STORAGE_KEYS.TENTANG_KAMI, JSON.stringify(data));
+    try {
+      await supabase.from('tentang_kami').upsert({
+        id: 'default',
+        deskripsi: data.deskripsi,
+        visi: data.visi,
+        misi: data.misi,
+        tupoksi: data.tupoksi,
+        updated_at: new Date().toISOString(),
+      });
+    } catch (e) {
+      console.error('Error updating tentang_kami on Supabase:', e);
+    }
+
     await logsApi.createLog({
       userName: actor,
       userRole: 'Admin_MKP',
@@ -230,24 +258,62 @@ export const profilApi = {
   // --- PROFIL PIMPINAN ---
   async getPimpinan(): Promise<ApiResponse<ProfilPimpinanItem[]>> {
     try {
-      const saved = localStorage.getItem(STORAGE_KEYS.PIMPINAN);
-      if (saved) {
-        return { success: true, data: JSON.parse(saved) };
+      const { data, error } = await supabase
+        .from('profil_pimpinan')
+        .select('*')
+        .order('created_at', { ascending: true });
+
+      if (data && data.length > 0) {
+        const pimpinanList: ProfilPimpinanItem[] = data.map((p: any) => ({
+          id: p.id,
+          nama: p.nama,
+          jabatan: p.jabatan,
+          role: p.role,
+          foto: p.foto_url || '',
+          masaJabatan: p.masa_jabatan,
+          deskripsi: p.deskripsi,
+        }));
+        return { success: true, data: pimpinanList };
+      }
+
+      // Auto-seed default pimpinan into Supabase if empty
+      for (const item of DEFAULT_PIMPINAN) {
+        await supabase.from('profil_pimpinan').upsert({
+          id: item.id,
+          nama: item.nama,
+          jabatan: item.jabatan,
+          role: item.role,
+          foto_url: item.foto,
+          masa_jabatan: item.masaJabatan,
+          deskripsi: item.deskripsi,
+        });
       }
     } catch (e) {
-      console.error(e);
+      console.error('Error in getPimpinan:', e);
     }
     return { success: true, data: DEFAULT_PIMPINAN };
   },
 
   async createPimpinan(item: Omit<ProfilPimpinanItem, 'id'>, actor: string = 'Admin Kehumasan'): Promise<ApiResponse<ProfilPimpinanItem>> {
-    const pimpinanList = (await this.getPimpinan()).data || [];
     const newItem: ProfilPimpinanItem = {
       ...item,
       id: `pimp-${Date.now()}`,
     };
-    const updated = [newItem, ...pimpinanList];
-    localStorage.setItem(STORAGE_KEYS.PIMPINAN, JSON.stringify(updated));
+
+    try {
+      await supabase.from('profil_pimpinan').insert({
+        id: newItem.id,
+        nama: newItem.nama,
+        jabatan: newItem.jabatan,
+        role: newItem.role,
+        foto_url: newItem.foto,
+        masa_jabatan: newItem.masaJabatan,
+        deskripsi: newItem.deskripsi,
+      });
+    } catch (e) {
+      console.error('Error creating profil_pimpinan on Supabase:', e);
+    }
+
     await logsApi.createLog({
       userName: actor,
       userRole: 'Admin_MKP',
@@ -261,9 +327,20 @@ export const profilApi = {
   },
 
   async updatePimpinan(updatedItem: ProfilPimpinanItem, actor: string = 'Admin Kehumasan'): Promise<ApiResponse<ProfilPimpinanItem>> {
-    const pimpinanList = (await this.getPimpinan()).data || [];
-    const updated = pimpinanList.map((p) => (p.id === updatedItem.id ? updatedItem : p));
-    localStorage.setItem(STORAGE_KEYS.PIMPINAN, JSON.stringify(updated));
+    try {
+      await supabase.from('profil_pimpinan').update({
+        nama: updatedItem.nama,
+        jabatan: updatedItem.jabatan,
+        role: updatedItem.role,
+        foto_url: updatedItem.foto,
+        masa_jabatan: updatedItem.masaJabatan,
+        deskripsi: updatedItem.deskripsi,
+        updated_at: new Date().toISOString(),
+      }).eq('id', updatedItem.id);
+    } catch (e) {
+      console.error('Error updating profil_pimpinan on Supabase:', e);
+    }
+
     await logsApi.createLog({
       userName: actor,
       userRole: 'Admin_MKP',
@@ -277,9 +354,12 @@ export const profilApi = {
   },
 
   async deletePimpinan(id: string, actor: string = 'Admin Kehumasan'): Promise<ApiResponse<boolean>> {
-    const pimpinanList = (await this.getPimpinan()).data || [];
-    const updated = pimpinanList.filter((p) => p.id !== id);
-    localStorage.setItem(STORAGE_KEYS.PIMPINAN, JSON.stringify(updated));
+    try {
+      await supabase.from('profil_pimpinan').delete().eq('id', id);
+    } catch (e) {
+      console.error('Error deleting profil_pimpinan on Supabase:', e);
+    }
+
     await logsApi.createLog({
       userName: actor,
       userRole: 'Admin_MKP',
@@ -295,18 +375,55 @@ export const profilApi = {
   // --- INFORMASI KEPEGAWAIAN ---
   async getKepegawaian(): Promise<ApiResponse<KepegawaianData>> {
     try {
-      const saved = localStorage.getItem(STORAGE_KEYS.KEPEGAWAIAN);
-      if (saved) {
-        return { success: true, data: JSON.parse(saved) };
+      const { data, error } = await supabase
+        .from('kepegawaian')
+        .select('*')
+        .eq('id', 'default')
+        .maybeSingle();
+
+      if (data) {
+        return {
+          success: true,
+          data: {
+            unitKerja: data.unit_kerja,
+            statusPegawai: data.status_pegawai,
+            golongan: data.golongan,
+            pendidikan: data.pendidikan,
+            layananList: data.layanan_list || [],
+          },
+        };
       }
+
+      // Auto-seed to Supabase if table is empty
+      await supabase.from('kepegawaian').upsert({
+        id: 'default',
+        unit_kerja: DEFAULT_KEPEGAWAIAN.unitKerja,
+        status_pegawai: DEFAULT_KEPEGAWAIAN.statusPegawai,
+        golongan: DEFAULT_KEPEGAWAIAN.golongan,
+        pendidikan: DEFAULT_KEPEGAWAIAN.pendidikan,
+        layanan_list: DEFAULT_KEPEGAWAIAN.layananList,
+      });
     } catch (e) {
-      console.error(e);
+      console.error('Error in getKepegawaian:', e);
     }
     return { success: true, data: DEFAULT_KEPEGAWAIAN };
   },
 
   async updateKepegawaian(data: KepegawaianData, actor: string = 'Admin Kehumasan'): Promise<ApiResponse<KepegawaianData>> {
-    localStorage.setItem(STORAGE_KEYS.KEPEGAWAIAN, JSON.stringify(data));
+    try {
+      await supabase.from('kepegawaian').upsert({
+        id: 'default',
+        unit_kerja: data.unitKerja,
+        status_pegawai: data.statusPegawai,
+        golongan: data.golongan,
+        pendidikan: data.pendidikan,
+        layanan_list: data.layananList,
+        updated_at: new Date().toISOString(),
+      });
+    } catch (e) {
+      console.error('Error updating kepegawaian on Supabase:', e);
+    }
+
     await logsApi.createLog({
       userName: actor,
       userRole: 'Admin_MKP',

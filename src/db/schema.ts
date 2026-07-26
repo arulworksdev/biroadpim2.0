@@ -146,6 +146,79 @@ export const activityLogs = pgTable('activity_logs', {
 });
 
 // ==========================================
+// 8. TENTANG KAMI TABLE
+// ==========================================
+export const tentangKami = pgTable('tentang_kami', {
+  id: varchar('id', { length: 50 }).primaryKey().default('default'),
+  deskripsi: text('deskripsi').notNull(),
+  visi: text('visi').notNull(),
+  misi: jsonb('misi').$type<string[]>().notNull(),
+  tupoksi: jsonb('tupoksi').$type<{ no: string; nama: string; deskripsi: string }[]>().notNull(),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+});
+
+// ==========================================
+// 9. PROFIL PIMPINAN TABLE
+// ==========================================
+export const profilPimpinan = pgTable('profil_pimpinan', {
+  id: varchar('id', { length: 100 }).primaryKey(),
+  nama: varchar('nama', { length: 255 }).notNull(),
+  jabatan: varchar('jabatan', { length: 255 }).notNull(),
+  role: varchar('role', { length: 50 }).notNull(),
+  foto: text('foto_url'),
+  masaJabatan: varchar('masa_jabatan', { length: 255 }).notNull(),
+  deskripsi: text('deskripsi').notNull(),
+  orderIndex: text('order_index').default('0'),
+  createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+});
+
+// ==========================================
+// 10. KEPEGAWAIAN TABLE
+// ==========================================
+export const kepegawaian = pgTable('kepegawaian', {
+  id: varchar('id', { length: 50 }).primaryKey().default('default'),
+  unitKerja: varchar('unit_kerja', { length: 255 }).notNull(),
+  statusPegawai: jsonb('status_pegawai').notNull(),
+  golongan: jsonb('golongan').notNull(),
+  pendidikan: jsonb('pendidikan').notNull(),
+  layananList: jsonb('layanan_list').$type<string[]>().notNull(),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+});
+
+// ==========================================
+// 11. FOTO RESMI TABLE
+// ==========================================
+export const fotoResmi = pgTable('foto_resmi', {
+  id: varchar('id', { length: 100 }).primaryKey(),
+  nama: varchar('nama', { length: 255 }).notNull(),
+  jabatan: varchar('jabatan', { length: 255 }).notNull(),
+  busana: varchar('busana', { length: 255 }).notNull(),
+  fotoUrl: text('foto_url').notNull(),
+  resolusi: varchar('resolusi', { length: 50 }).notNull(),
+  status: varchar('status', { length: 20 }).notNull().default('Aktif'),
+  createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+});
+
+// ==========================================
+// 12. PIDATO TABLE
+// ==========================================
+export const pidato = pgTable('pidato', {
+  id: varchar('id', { length: 100 }).primaryKey(),
+  title: varchar('title', { length: 500 }).notNull(),
+  speaker: varchar('speaker', { length: 255 }).notNull(),
+  date: varchar('date', { length: 100 }).notNull(),
+  event: varchar('event', { length: 255 }).notNull(),
+  fileSize: varchar('file_size', { length: 50 }).notNull(),
+  summary: text('summary').notNull(),
+  naskahLengkap: text('naskah_lengkap'),
+  status: varchar('status', { length: 20 }).notNull().default('Published'),
+  createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+});
+
+// ==========================================
 // DRIZZLE RELATIONS DEFINITIONS
 // ==========================================
 export const usersRelations = relations(users, ({ many }) => ({

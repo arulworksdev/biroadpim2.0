@@ -1,5 +1,6 @@
 import { ApiResponse } from './types';
 import { logsApi } from './logs';
+import { supabase } from '../db/supabaseClient';
 
 export interface FotoResmiItem {
   id: string;
@@ -98,33 +99,66 @@ const DEFAULT_PIDATO: PidatoItem[] = [
   },
 ];
 
-const STORAGE_KEYS = {
-  FOTO_RESMI: 'adpim_cms_foto_resmi',
-  PIDATO: 'adpim_cms_pidato',
-};
-
 export const layananApi = {
   // --- FOTO RESMI ---
   async getFotoResmi(): Promise<ApiResponse<FotoResmiItem[]>> {
     try {
-      const saved = localStorage.getItem(STORAGE_KEYS.FOTO_RESMI);
-      if (saved) {
-        return { success: true, data: JSON.parse(saved) };
+      const { data, error } = await supabase
+        .from('foto_resmi')
+        .select('*')
+        .order('created_at', { ascending: true });
+
+      if (data && data.length > 0) {
+        const list: FotoResmiItem[] = data.map((f: any) => ({
+          id: f.id,
+          nama: f.nama,
+          jabatan: f.jabatan,
+          busana: f.busana,
+          fotoUrl: f.foto_url,
+          resolusi: f.resolusi,
+          status: f.status as any,
+        }));
+        return { success: true, data: list };
+      }
+
+      // Auto-seed default foto resmi into Supabase if empty
+      for (const item of DEFAULT_FOTO_RESMI) {
+        await supabase.from('foto_resmi').upsert({
+          id: item.id,
+          nama: item.nama,
+          jabatan: item.jabatan,
+          busana: item.busana,
+          foto_url: item.fotoUrl,
+          resolusi: item.resolusi,
+          status: item.status,
+        });
       }
     } catch (e) {
-      console.error(e);
+      console.error('Error in getFotoResmi:', e);
     }
     return { success: true, data: DEFAULT_FOTO_RESMI };
   },
 
   async createFotoResmi(item: Omit<FotoResmiItem, 'id'>, actor: string = 'Admin Kehumasan'): Promise<ApiResponse<FotoResmiItem>> {
-    const list = (await this.getFotoResmi()).data || [];
     const newItem: FotoResmiItem = {
       ...item,
       id: `fresmi-${Date.now()}`,
     };
-    const updated = [newItem, ...list];
-    localStorage.setItem(STORAGE_KEYS.FOTO_RESMI, JSON.stringify(updated));
+
+    try {
+      await supabase.from('foto_resmi').insert({
+        id: newItem.id,
+        nama: newItem.nama,
+        jabatan: newItem.jabatan,
+        busana: newItem.busana,
+        foto_url: newItem.fotoUrl,
+        resolusi: newItem.resolusi,
+        status: newItem.status,
+      });
+    } catch (e) {
+      console.error('Error creating foto_resmi on Supabase:', e);
+    }
+
     await logsApi.createLog({
       userName: actor,
       userRole: 'Admin_MKP',
@@ -138,9 +172,20 @@ export const layananApi = {
   },
 
   async updateFotoResmi(updatedItem: FotoResmiItem, actor: string = 'Admin Kehumasan'): Promise<ApiResponse<FotoResmiItem>> {
-    const list = (await this.getFotoResmi()).data || [];
-    const updated = list.map((f) => (f.id === updatedItem.id ? updatedItem : f));
-    localStorage.setItem(STORAGE_KEYS.FOTO_RESMI, JSON.stringify(updated));
+    try {
+      await supabase.from('foto_resmi').update({
+        nama: updatedItem.nama,
+        jabatan: updatedItem.jabatan,
+        busana: updatedItem.busana,
+        foto_url: updatedItem.fotoUrl,
+        resolusi: updatedItem.resolusi,
+        status: updatedItem.status,
+        updated_at: new Date().toISOString(),
+      }).eq('id', updatedItem.id);
+    } catch (e) {
+      console.error('Error updating foto_resmi on Supabase:', e);
+    }
+
     await logsApi.createLog({
       userName: actor,
       userRole: 'Admin_MKP',
@@ -154,9 +199,12 @@ export const layananApi = {
   },
 
   async deleteFotoResmi(id: string, actor: string = 'Admin Kehumasan'): Promise<ApiResponse<boolean>> {
-    const list = (await this.getFotoResmi()).data || [];
-    const updated = list.filter((f) => f.id !== id);
-    localStorage.setItem(STORAGE_KEYS.FOTO_RESMI, JSON.stringify(updated));
+    try {
+      await supabase.from('foto_resmi').delete().eq('id', id);
+    } catch (e) {
+      console.error('Error deleting foto_resmi on Supabase:', e);
+    }
+
     await logsApi.createLog({
       userName: actor,
       userRole: 'Admin_MKP',
@@ -172,24 +220,68 @@ export const layananApi = {
   // --- PIDATO PIMPINAN ---
   async getPidato(): Promise<ApiResponse<PidatoItem[]>> {
     try {
-      const saved = localStorage.getItem(STORAGE_KEYS.PIDATO);
-      if (saved) {
-        return { success: true, data: JSON.parse(saved) };
+      const { data, error } = await supabase
+        .from('pidato')
+        .select('*')
+        .order('created_at', { ascending: false });
+
+      if (data && data.length > 0) {
+        const list: PidatoItem[] = data.map((p: any) => ({
+          id: p.id,
+          title: p.title,
+          speaker: p.speaker,
+          date: p.date,
+          event: p.event,
+          fileSize: p.file_size,
+          summary: p.summary,
+          naskahLengkap: p.naskah_lengkap || '',
+          status: p.status as any,
+        }));
+        return { success: true, data: list };
+      }
+
+      // Auto-seed default pidato into Supabase if empty
+      for (const item of DEFAULT_PIDATO) {
+        await supabase.from('pidato').upsert({
+          id: item.id,
+          title: item.title,
+          speaker: item.speaker,
+          date: item.date,
+          event: item.event,
+          file_size: item.fileSize,
+          summary: item.summary,
+          naskah_lengkap: item.naskahLengkap,
+          status: item.status || 'Published',
+        });
       }
     } catch (e) {
-      console.error(e);
+      console.error('Error in getPidato:', e);
     }
     return { success: true, data: DEFAULT_PIDATO };
   },
 
   async createPidato(item: Omit<PidatoItem, 'id'>, actor: string = 'Admin Kehumasan'): Promise<ApiResponse<PidatoItem>> {
-    const list = (await this.getPidato()).data || [];
     const newItem: PidatoItem = {
       ...item,
       id: `pid-${Date.now()}`,
     };
-    const updated = [newItem, ...list];
-    localStorage.setItem(STORAGE_KEYS.PIDATO, JSON.stringify(updated));
+
+    try {
+      await supabase.from('pidato').insert({
+        id: newItem.id,
+        title: newItem.title,
+        speaker: newItem.speaker,
+        date: newItem.date,
+        event: newItem.event,
+        file_size: newItem.fileSize,
+        summary: newItem.summary,
+        naskah_lengkap: newItem.naskahLengkap,
+        status: newItem.status || 'Published',
+      });
+    } catch (e) {
+      console.error('Error creating pidato on Supabase:', e);
+    }
+
     await logsApi.createLog({
       userName: actor,
       userRole: 'Admin_MKP',
@@ -203,9 +295,22 @@ export const layananApi = {
   },
 
   async updatePidato(updatedItem: PidatoItem, actor: string = 'Admin Kehumasan'): Promise<ApiResponse<PidatoItem>> {
-    const list = (await this.getPidato()).data || [];
-    const updated = list.map((p) => (p.id === updatedItem.id ? updatedItem : p));
-    localStorage.setItem(STORAGE_KEYS.PIDATO, JSON.stringify(updated));
+    try {
+      await supabase.from('pidato').update({
+        title: updatedItem.title,
+        speaker: updatedItem.speaker,
+        date: updatedItem.date,
+        event: updatedItem.event,
+        file_size: updatedItem.fileSize,
+        summary: updatedItem.summary,
+        naskah_lengkap: updatedItem.naskahLengkap,
+        status: updatedItem.status,
+        updated_at: new Date().toISOString(),
+      }).eq('id', updatedItem.id);
+    } catch (e) {
+      console.error('Error updating pidato on Supabase:', e);
+    }
+
     await logsApi.createLog({
       userName: actor,
       userRole: 'Admin_MKP',
@@ -219,9 +324,12 @@ export const layananApi = {
   },
 
   async deletePidato(id: string, actor: string = 'Admin Kehumasan'): Promise<ApiResponse<boolean>> {
-    const list = (await this.getPidato()).data || [];
-    const updated = list.filter((p) => p.id !== id);
-    localStorage.setItem(STORAGE_KEYS.PIDATO, JSON.stringify(updated));
+    try {
+      await supabase.from('pidato').delete().eq('id', id);
+    } catch (e) {
+      console.error('Error deleting pidato on Supabase:', e);
+    }
+
     await logsApi.createLog({
       userName: actor,
       userRole: 'Admin_MKP',
