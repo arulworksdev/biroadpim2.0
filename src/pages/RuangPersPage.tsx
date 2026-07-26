@@ -10,30 +10,54 @@ export const RuangPersPage: React.FC = () => {
   const [selectedArticle, setSelectedArticle] = useState<PressKitArticle | null>(null);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const [currentPage, setCurrentPage] = useState(1);
-  const [pressKits, setPressKits] = useState<PressKitArticle[]>([FEATURED_PRESS_KIT, ...MOCK_PRESS_KITS]);
+  const [pressKits, setPressKits] = useState<PressKitArticle[]>([]);
+  const [isLoading, setIsLoading] = useState<boolean>(true);
 
   useEffect(() => {
+    let isMounted = true;
     async function loadPressKits() {
-      const res = await api.news.getPublicNews();
-      if (res.success && res.data && res.data.length > 0) {
-        const mapped: PressKitArticle[] = res.data.map((n) => ({
-          id: n.id,
-          title: n.title,
-          author: n.author || 'Tim Humas Biro Adpim Sulteng',
-          date: n.time || 'Baru saja',
-          official: (n.category?.toLowerCase().includes('wagub') ? 'wagub' : n.category?.toLowerCase().includes('sekda') ? 'sekda' : 'gubernur') as any,
-          summary: n.summary,
-          image: n.image,
-          hasDocx: Boolean(n.pressReleaseDoc || n.pressKitAvailable),
-          hasZip: Boolean(n.highResPhotosZip || n.pressKitAvailable),
-          docxFileName: n.pressReleaseDoc || `${n.title.slice(0, 30).replace(/[^a-zA-Z0-9]/g, '_')}_Rilis.docx`,
-          zipFileName: n.highResPhotosZip || `${n.title.slice(0, 30).replace(/[^a-zA-Z0-9]/g, '_')}_Foto_HD.zip`,
-          paragraphs: n.paragraphs || [n.summary],
-        }));
-        setPressKits(mapped);
+      setIsLoading(true);
+      try {
+        const res = await api.news.getPublicNews();
+        if (isMounted) {
+          if (res.success && res.data && res.data.length > 0) {
+            const mapped: PressKitArticle[] = res.data.map((n) => ({
+              id: n.id,
+              title: n.title,
+              author: n.author || 'Tim Humas Biro Adpim Sulteng',
+              date: n.time || 'Baru saja',
+              official: (n.category?.toLowerCase().includes('wagub')
+                ? 'wagub'
+                : n.category?.toLowerCase().includes('sekda')
+                ? 'sekda'
+                : 'gubernur') as any,
+              summary: n.summary,
+              image: n.image,
+              hasDocx: Boolean(n.pressReleaseDoc || n.pressKitAvailable),
+              hasZip: Boolean(n.highResPhotosZip || n.pressKitAvailable),
+              docxFileName: n.pressReleaseDoc || `${n.title.slice(0, 30).replace(/[^a-zA-Z0-9]/g, '_')}_Rilis.docx`,
+              zipFileName: n.highResPhotosZip || `${n.title.slice(0, 30).replace(/[^a-zA-Z0-9]/g, '_')}_Foto_HD.zip`,
+              paragraphs: n.paragraphs || [n.summary],
+            }));
+            setPressKits(mapped);
+          } else {
+            setPressKits([FEATURED_PRESS_KIT, ...MOCK_PRESS_KITS]);
+          }
+        }
+      } catch (err) {
+        if (isMounted) {
+          setPressKits([FEATURED_PRESS_KIT, ...MOCK_PRESS_KITS]);
+        }
+      } finally {
+        if (isMounted) {
+          setIsLoading(false);
+        }
       }
     }
     loadPressKits();
+    return () => {
+      isMounted = false;
+    };
   }, []);
 
   const tabs: { key: 'all' | 'gubernur' | 'wagub' | 'sekda'; label: string }[] = [
@@ -220,8 +244,42 @@ export const RuangPersPage: React.FC = () => {
           </motion.div>
         </div>
 
-        {/* Featured Headline Press Kit Hero Card - Berita Terbaru Otomatis Highlight */}
-        {featuredArticle && (
+        {/* Loading Skeleton state while fetching published press kits */}
+        {isLoading ? (
+          <div className="space-y-12 mb-16">
+            {/* Featured Hero Skeleton */}
+            <div className="bg-white rounded-3xl p-6 sm:p-8 border border-gray-200/80 shadow-sm grid grid-cols-1 lg:grid-cols-12 gap-8 items-center animate-pulse">
+              <div className="lg:col-span-6 h-64 sm:h-80 rounded-2xl bg-gray-200" />
+              <div className="lg:col-span-6 space-y-4">
+                <div className="h-4 w-32 bg-gray-200 rounded-full" />
+                <div className="h-8 w-full bg-gray-200 rounded-xl" />
+                <div className="h-8 w-3/4 bg-gray-200 rounded-xl" />
+                <div className="h-16 w-full bg-gray-200 rounded-xl" />
+                <div className="flex gap-3 pt-4">
+                  <div className="h-10 w-36 bg-gray-200 rounded-full" />
+                  <div className="h-10 w-36 bg-gray-200 rounded-full" />
+                </div>
+              </div>
+            </div>
+
+            {/* Grid Cards Skeleton */}
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+              {[1, 2, 3].map((n) => (
+                <div key={n} className="bg-white rounded-2xl border border-gray-200/80 animate-pulse overflow-hidden">
+                  <div className="h-48 bg-gray-200" />
+                  <div className="p-5 space-y-3">
+                    <div className="h-3 w-20 bg-gray-200 rounded" />
+                    <div className="h-5 w-full bg-gray-200 rounded" />
+                    <div className="h-10 w-full bg-gray-200 rounded" />
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        ) : (
+          <>
+            {/* Featured Headline Press Kit Hero Card - Berita Terbaru Otomatis Highlight */}
+            {featuredArticle && (
           <motion.div
             initial={{ opacity: 0, y: 25 }}
             animate={{ opacity: 1, y: 0 }}
@@ -374,6 +432,8 @@ export const RuangPersPage: React.FC = () => {
             <p className="text-sm font-semibold text-gray-500">Tidak ada rilis pers yang cocok dengan pencarian Anda.</p>
           </div>
         ) : null}
+          </>
+        )}
 
         {/* Pagination Controls */}
         <div className="flex items-center justify-between pt-6 border-t border-gray-200 text-xs font-semibold text-gray-600">

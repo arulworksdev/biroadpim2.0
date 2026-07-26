@@ -9,17 +9,37 @@ interface NewsSectionProps {
 }
 
 export const NewsSection: React.FC<NewsSectionProps> = ({ onOpenPressKit }) => {
-  const [newsList, setNewsList] = useState<NewsItem[]>(MOCK_NEWS);
+  const [newsList, setNewsList] = useState<NewsItem[]>([]);
+  const [isLoading, setIsLoading] = useState<boolean>(true);
   const [selectedNews, setSelectedNews] = useState<NewsItem | null>(null);
 
   useEffect(() => {
+    let isMounted = true;
     async function loadNews() {
-      const res = await api.news.getPublicNews();
-      if (res.success && res.data) {
-        setNewsList(res.data);
+      setIsLoading(true);
+      try {
+        const res = await api.news.getPublicNews();
+        if (isMounted) {
+          if (res.success && res.data && res.data.length > 0) {
+            setNewsList(res.data);
+          } else {
+            setNewsList(MOCK_NEWS);
+          }
+        }
+      } catch (err) {
+        if (isMounted) {
+          setNewsList(MOCK_NEWS);
+        }
+      } finally {
+        if (isMounted) {
+          setIsLoading(false);
+        }
       }
     }
     loadNews();
+    return () => {
+      isMounted = false;
+    };
   }, []);
 
   return (
@@ -64,8 +84,22 @@ export const NewsSection: React.FC<NewsSectionProps> = ({ onOpenPressKit }) => {
         </div>
 
         {/* News Grid (3 Columns matching design reference) */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-          {newsList.map((news, idx) => (
+        {isLoading ? (
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+            {[1, 2, 3].map((n) => (
+              <div key={n} className="bg-white rounded-2xl border border-gray-200/80 animate-pulse overflow-hidden h-[380px]">
+                <div className="h-56 bg-gray-200" />
+                <div className="p-6 space-y-3">
+                  <div className="h-3 w-24 bg-gray-200 rounded" />
+                  <div className="h-5 w-full bg-gray-200 rounded" />
+                  <div className="h-10 w-full bg-gray-200 rounded" />
+                </div>
+              </div>
+            ))}
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+            {newsList.map((news, idx) => (
             <motion.article
               key={news.id}
               initial={{ opacity: 0, y: 30 }}
@@ -146,6 +180,7 @@ export const NewsSection: React.FC<NewsSectionProps> = ({ onOpenPressKit }) => {
             </motion.article>
           ))}
         </div>
+      )}
       </div>
 
       {/* Full Article Reader Modal for Citizens */}
