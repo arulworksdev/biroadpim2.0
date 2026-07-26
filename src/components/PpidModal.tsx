@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { X, Search, FileText, Download, Eye, CheckCircle2, ShieldCheck, Send } from 'lucide-react';
+import { X, Search, FileText, Download, Eye, CheckCircle2, ShieldCheck, Send, Clock, ExternalLink } from 'lucide-react';
 import { MOCK_PPID_DOCS, PpidDocument } from '../data/mockData';
 
 import api from '../api';
@@ -164,6 +164,7 @@ export const PpidModal: React.FC<PpidModalProps> = ({ isOpen, onClose }) => {
                         <th className="px-4 py-3">Nama Dokumen</th>
                         <th className="px-4 py-3">Kategori</th>
                         <th className="px-4 py-3">Tahun</th>
+                        <th className="px-4 py-3">Waktu Upload</th>
                         <th className="px-4 py-3 text-right">Aksi</th>
                       </tr>
                     </thead>
@@ -180,6 +181,12 @@ export const PpidModal: React.FC<PpidModalProps> = ({ isOpen, onClose }) => {
                             </span>
                           </td>
                           <td className="px-4 py-3 text-gray-500 font-medium">{doc.year}</td>
+                          <td className="px-4 py-3 text-gray-500 font-mono text-[11px] whitespace-nowrap">
+                            <span className="inline-flex items-center gap-1.5 text-gray-600 bg-gray-50 px-2 py-0.5 rounded border border-gray-200/60">
+                              <Clock className="w-3 h-3 text-[#A75D42]" />
+                              {doc.uploadDate || '24 Okt 2024'}
+                            </span>
+                          </td>
                           <td className="px-4 py-3 text-right space-x-2">
                             <button
                               onClick={() => setPreviewDoc(doc)}
@@ -306,34 +313,121 @@ export const PpidModal: React.FC<PpidModalProps> = ({ isOpen, onClose }) => {
 
           {/* PDF In-App Preview Sub-modal */}
           {previewDoc && (
-            <div className="absolute inset-0 bg-white z-20 p-6 flex flex-col">
-              <div className="flex items-center justify-between pb-4 border-b border-gray-200">
-                <div className="flex items-center gap-2">
-                  <FileText className="w-5 h-5 text-adpim-primary" />
-                  <span className="font-bold text-sm text-gray-900">{previewDoc.title}</span>
+            <div className="absolute inset-0 bg-white z-30 p-6 flex flex-col rounded-3xl overflow-hidden animate-fadeIn">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-gray-200">
+                <div className="flex items-center gap-3">
+                  <div className="p-2.5 bg-emerald-50 text-emerald-800 rounded-2xl shrink-0">
+                    <FileText className="w-6 h-6 text-adpim-primary" />
+                  </div>
+                  <div>
+                    <h3 className="font-extrabold text-sm sm:text-base text-gray-900 leading-snug">{previewDoc.title}</h3>
+                    <div className="flex flex-wrap items-center gap-2 mt-1 text-[11px]">
+                      <span className="px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-extrabold text-[10px]">
+                        {previewDoc.category}
+                      </span>
+                      <span className="text-gray-300">•</span>
+                      <span className="text-gray-600 font-bold">Tahun {previewDoc.year}</span>
+                      <span className="text-gray-300">•</span>
+                      <span className="text-gray-500 font-mono font-bold">{previewDoc.fileSize}</span>
+                    </div>
+                  </div>
                 </div>
-                <button
-                  onClick={() => setPreviewDoc(null)}
-                  className="p-1.5 rounded-full text-gray-400 hover:text-gray-700 bg-gray-100"
-                >
-                  <X className="w-4 h-4" />
-                </button>
+
+                <div className="flex items-center gap-2 self-end sm:self-auto shrink-0">
+                  {previewDoc.downloadUrl && previewDoc.downloadUrl !== '#' && (
+                    <a
+                      href={previewDoc.downloadUrl}
+                      download
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="px-4 py-2 bg-adpim-primary text-white rounded-full text-xs font-bold hover:bg-adpim-primary-hover transition-all inline-flex items-center gap-1.5 shadow-sm"
+                    >
+                      <Download className="w-3.5 h-3.5" />
+                      <span>Unduh Berkas</span>
+                    </a>
+                  )}
+                  <button
+                    onClick={() => setPreviewDoc(null)}
+                    className="p-2 rounded-full text-gray-400 hover:text-gray-700 bg-gray-100 hover:bg-gray-200 transition-colors"
+                    title="Tutup Pratinjau"
+                  >
+                    <X className="w-5 h-5" />
+                  </button>
+                </div>
               </div>
-              <div className="flex-1 my-4 bg-gray-100 rounded-xl p-8 flex flex-col items-center justify-center border border-dashed border-gray-300">
-                <FileText className="w-16 h-16 text-gray-400 mb-3" />
-                <h4 className="text-base font-bold text-gray-800">
-                  Pratinjau Dokumen PDF Digital
-                </h4>
-                <p className="text-xs text-gray-500 max-w-md text-center mt-1">
-                  Menampilkan pratinjau langsung untuk dokumen {previewDoc.title} (Ukuran:{' '}
-                  {previewDoc.fileSize}).
-                </p>
-                <button
-                  onClick={() => setPreviewDoc(null)}
-                  className="mt-4 px-5 py-2 rounded-full bg-adpim-primary text-white text-xs font-bold"
-                >
-                  Tutup Pratinjau
-                </button>
+
+              <div className="flex-1 my-3 bg-gray-100/90 rounded-2xl border border-gray-200 overflow-hidden relative flex flex-col">
+                {previewDoc.downloadUrl && (previewDoc.downloadUrl.startsWith('blob:') || previewDoc.downloadUrl.startsWith('http') || previewDoc.downloadUrl.endsWith('.pdf')) ? (
+                  <iframe
+                    src={previewDoc.downloadUrl}
+                    className="w-full h-full border-0 min-h-[440px]"
+                    title={previewDoc.title}
+                  />
+                ) : (
+                  /* Realistic Digital PDF Document Viewer Fallback */
+                  <div className="w-full h-full overflow-y-auto p-4 sm:p-8 flex flex-col items-center bg-gray-200/80">
+                    <div className="bg-white max-w-2xl w-full p-6 sm:p-10 rounded-2xl shadow-xl border border-gray-200 relative font-serif text-gray-800 space-y-6">
+                      {/* Government Letterhead Header */}
+                      <div className="text-center border-b-2 border-double border-gray-900 pb-4 space-y-1">
+                        <h2 className="text-xs sm:text-sm font-bold uppercase tracking-wider text-gray-900">
+                          Pemerintah Provinsi Sulawesi Tengah
+                        </h2>
+                        <h3 className="text-sm sm:text-base font-extrabold uppercase tracking-widest text-[#1A3628]">
+                          Biro Administrasi Pimpinan
+                        </h3>
+                        <p className="text-[10px] font-sans text-gray-500">
+                          Jl. Sam Ratulangi No. 101 Palu, Sulawesi Tengah • Email: biroadpim@sultengprov.go.id
+                        </p>
+                      </div>
+
+                      {/* Document Title Header */}
+                      <div className="text-center space-y-2 font-sans">
+                        <span className="inline-block text-[10px] font-mono uppercase tracking-widest bg-emerald-50 text-emerald-800 px-3 py-1 rounded-full font-bold">
+                          DOKUMEN PUBLIK TERVERIFIKASI • KATEGORI: {previewDoc.category.toUpperCase()}
+                        </span>
+                        <h4 className="text-base sm:text-lg font-extrabold text-gray-900 pt-1 leading-snug">
+                          {previewDoc.title}
+                        </h4>
+                        <div className="text-[11px] font-mono text-gray-500">
+                          Nomor Registrasi: PPID-SULTENG/{previewDoc.year}/{previewDoc.id.toUpperCase()}
+                        </div>
+                      </div>
+
+                      {/* Metadata Table */}
+                      <div className="bg-gray-50 p-4 rounded-xl border border-gray-200 text-xs font-sans space-y-2">
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                          <div><span className="text-gray-500 font-semibold">Tahun Anggaran:</span> <span className="font-bold text-gray-900">{previewDoc.year}</span></div>
+                          <div><span className="text-gray-500 font-semibold">Ukuran File:</span> <span className="font-mono font-bold text-gray-900">{previewDoc.fileSize}</span></div>
+                          <div><span className="text-gray-500 font-semibold">Waktu Upload:</span> <span className="font-bold text-gray-900">{previewDoc.uploadDate || '26 Jul 2026, 16:50 WITA'}</span></div>
+                          <div><span className="text-gray-500 font-semibold">Status Akses:</span> <span className="font-extrabold text-emerald-700">Terbuka Untuk Warga</span></div>
+                        </div>
+                      </div>
+
+                      {/* Document Content Abstract */}
+                      <div className="space-y-3 text-xs leading-relaxed text-gray-700 font-sans pt-1">
+                        <p className="font-serif italic text-gray-600 bg-emerald-50/50 p-3 rounded-lg border border-emerald-100">
+                          "Pratinjau resmi dokumen publik Biro Administrasi Pimpinan Provinsi Sulawesi Tengah sesuai UU No. 14 Tahun 2008 tentang Keterbukaan Informasi Publik."
+                        </p>
+                        <p>
+                          Berkas <strong>{previewDoc.title}</strong> telah terverifikasi secara digital oleh Tim PPID Utama Pemprov Sulteng dan tersedia untuk diunduh oleh masyarakat umum.
+                        </p>
+                      </div>
+
+                      {/* Digital Watermark Stamp */}
+                      <div className="pt-6 border-t border-gray-200 flex flex-col sm:flex-row items-center justify-between gap-4 font-sans">
+                        <div className="text-[10px] text-gray-400 font-mono text-center sm:text-left">
+                          Waktu Unggah: {previewDoc.uploadDate || '26 Jul 2026'}
+                          <br />
+                          Digital Hash: {previewDoc.id}
+                        </div>
+                        <div className="border-2 border-emerald-700/80 rounded-xl px-4 py-2 text-center rotate-[-2deg] bg-emerald-50/60 shadow-sm">
+                          <span className="block text-[9px] font-bold text-emerald-800 tracking-widest uppercase">PPID PROVINSI SULTENG</span>
+                          <span className="block text-[11px] font-extrabold text-emerald-900">PRATINJAU RESMI VERIFIKASI</span>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                )}
               </div>
             </div>
           )}

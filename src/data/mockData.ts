@@ -41,10 +41,11 @@ export interface GalleryItem {
 export interface PpidDocument {
   id: string;
   title: string;
-  category: 'Renstra' | 'Renja' | 'Maklumat Pelayanan' | 'SOP';
+  category: 'Renstra' | 'Renja' | 'Maklumat Pelayanan' | 'SOP' | 'Lainnya' | string;
   year: string;
   fileSize: string;
   downloadUrl: string;
+  uploadDate?: string;
 }
 
 export const MOCK_AGENDAS: AgendaItem[] = [
@@ -220,7 +221,8 @@ export const MOCK_PPID_DOCS: PpidDocument[] = [
     category: 'Renstra',
     year: '2024',
     fileSize: '4.2 MB',
-    downloadUrl: '#'
+    downloadUrl: '#',
+    uploadDate: '15 Jan 2024, 09:30 WITA'
   },
   {
     id: 'ppid-2',
@@ -228,7 +230,8 @@ export const MOCK_PPID_DOCS: PpidDocument[] = [
     category: 'Renja',
     year: '2024',
     fileSize: '2.8 MB',
-    downloadUrl: '#'
+    downloadUrl: '#',
+    uploadDate: '20 Feb 2024, 11:15 WITA'
   },
   {
     id: 'ppid-3',
@@ -236,7 +239,8 @@ export const MOCK_PPID_DOCS: PpidDocument[] = [
     category: 'Maklumat Pelayanan',
     year: '2024',
     fileSize: '1.5 MB',
-    downloadUrl: '#'
+    downloadUrl: '#',
+    uploadDate: '10 Mei 2024, 14:00 WITA'
   },
   {
     id: 'ppid-4',
@@ -244,6 +248,7 @@ export const MOCK_PPID_DOCS: PpidDocument[] = [
     category: 'SOP',
     year: '2024',
     fileSize: '3.1 MB',
-    downloadUrl: '#'
+    downloadUrl: '#',
+    uploadDate: '18 Jun 2024, 10:45 WITA'
   }
 ];

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { 
   FileText, 
@@ -9,7 +9,10 @@ import {
   Plus, 
   Trash2, 
   X,
-  Send
+  Send,
+  Clock,
+  CheckCircle2,
+  Eye
 } from 'lucide-react';
 import { PpidDocument } from '../../data/mockData';
 import { CmsPpidRequest } from '../../data/adminMockData';
@@ -42,14 +45,44 @@ export const PpidManagerTab: React.FC<PpidManagerTabProps> = ({
   const [replyStatus, setReplyStatus] = useState<'Diproses' | 'Disetujui' | 'Ditolak'>('Disetujui');
   const [replyNote, setReplyNote] = useState('');
 
+  // Preview Modal State
+  const [previewDoc, setPreviewDoc] = useState<PpidDocument | null>(null);
+
   // Add Document Modal State
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const [selectedFileName, setSelectedFileName] = useState<string>('');
+  const [customCategory, setCustomCategory] = useState<string>('');
   const [docFormData, setDocFormData] = useState({
     title: '',
-    category: 'Renstra' as 'Renstra' | 'Renja' | 'Maklumat Pelayanan' | 'SOP',
+    category: 'Renstra' as 'Renstra' | 'Renja' | 'Maklumat Pelayanan' | 'SOP' | 'Lainnya' | string,
     year: '2024',
     fileSize: '3.4 MB',
     downloadUrl: '#',
+    uploadDate: new Date().toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' }) + ', ' + new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }) + ' WITA',
   });
+
+  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    const sizeFormatted = file.size >= 1024 * 1024 
+      ? `${(file.size / (1024 * 1024)).toFixed(1)} MB`
+      : `${Math.round(file.size / 1024)} KB`;
+
+    const nowWita = new Date().toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' }) + ', ' + new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }) + ' WITA';
+
+    const cleanName = file.name.replace(/\.[^/.]+$/, "");
+
+    setSelectedFileName(file.name);
+
+    setDocFormData((prev) => ({
+      ...prev,
+      title: prev.title.trim() === '' ? cleanName : prev.title,
+      fileSize: sizeFormatted,
+      uploadDate: nowWita,
+      downloadUrl: URL.createObjectURL(file),
+    }));
+  };
 
   const filteredRequests = ppidRequests.filter((req) => {
     const matchesStatus = selectedStatus === 'all' || req.status === selectedStatus;
@@ -81,7 +114,26 @@ export const PpidManagerTab: React.FC<PpidManagerTabProps> = ({
 
   const handleAddDocSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    onAddDocument(docFormData);
+    const categoryToSave = docFormData.category === 'Lainnya' 
+      ? (customCategory.trim() || 'Dokumen Lainnya') 
+      : docFormData.category;
+
+    const finalDoc = {
+      ...docFormData,
+      category: categoryToSave,
+      uploadDate: docFormData.uploadDate || (new Date().toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' }) + ', ' + new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }) + ' WITA'),
+    };
+    onAddDocument(finalDoc);
+    setSelectedFileName('');
+    setCustomCategory('');
+    setDocFormData({
+      title: '',
+      category: 'Renstra',
+      year: '2024',
+      fileSize: '3.4 MB',
+      downloadUrl: '#',
+      uploadDate: new Date().toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' }) + ', ' + new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }) + ' WITA',
+    });
     setIsAddDocModalOpen(false);
   };
 
@@ -247,6 +299,7 @@ export const PpidManagerTab: React.FC<PpidManagerTabProps> = ({
                 <th className="py-4 px-5">Kategori</th>
                 <th className="py-4 px-5">Judul Dokumen Publik</th>
                 <th className="py-4 px-5">Tahun Anggaran</th>
+                <th className="py-4 px-5">Waktu Upload</th>
                 <th className="py-4 px-5">Ukuran File</th>
                 <th className="py-4 px-5 text-right">Aksi</th>
               </tr>
@@ -261,9 +314,22 @@ export const PpidManagerTab: React.FC<PpidManagerTabProps> = ({
                   </td>
                   <td className="py-4 px-5 font-extrabold text-gray-900">{doc.title}</td>
                   <td className="py-4 px-5 text-gray-600 font-bold">{doc.year}</td>
+                  <td className="py-4 px-5 text-gray-600 font-medium whitespace-nowrap">
+                    <span className="inline-flex items-center gap-1.5 text-gray-600 bg-gray-50 px-2.5 py-1 rounded-lg border border-gray-200/60 font-mono text-[11px]">
+                      <Clock className="w-3.5 h-3.5 text-[#A75D42]" />
+                      {doc.uploadDate || '24 Okt 2024'}
+                    </span>
+                  </td>
                   <td className="py-4 px-5 text-gray-500 font-mono font-bold">{doc.fileSize}</td>
                   <td className="py-4 px-5 text-right">
-                    <div className="flex items-center justify-end gap-2">
+                    <div className="flex items-center justify-end gap-1.5">
+                      <button
+                        onClick={() => setPreviewDoc(doc)}
+                        className="p-2 text-blue-600 hover:text-blue-800 hover:bg-blue-50 rounded-full transition-colors"
+                        title="Pratinjau Dokumen"
+                      >
+                        <Eye className="w-4 h-4" />
+                      </button>
                       <a
                         href={doc.downloadUrl}
                         className="p-2 text-gray-600 hover:text-[#1A3628] hover:bg-gray-100 rounded-full transition-colors"
@@ -391,13 +457,28 @@ export const PpidManagerTab: React.FC<PpidManagerTabProps> = ({
                 <select
                   value={docFormData.category}
                   onChange={(e) => setDocFormData({ ...docFormData, category: e.target.value as any })}
-                  className="w-full p-3 bg-gray-50 border border-gray-200 rounded-xl font-bold text-xs"
+                  className="w-full p-3 bg-gray-50 border border-gray-200 rounded-xl font-bold text-xs focus:bg-white"
                 >
                   <option value="Renstra">Renstra (Rencana Strategis)</option>
                   <option value="Renja">Renja (Rencana Kerja)</option>
                   <option value="Maklumat Pelayanan">Maklumat Pelayanan</option>
                   <option value="SOP">Standard Operating Procedure (SOP)</option>
+                  <option value="Lainnya">Lainnya (Tulis Kategori Sendiri)</option>
                 </select>
+
+                {docFormData.category === 'Lainnya' && (
+                  <div className="mt-2.5 animate-fadeIn">
+                    <label className="block text-gray-700 font-bold mb-1 text-[11px]">Tuliskan Nama Kategori Dokumen *</label>
+                    <input
+                      type="text"
+                      required
+                      placeholder="Misal: Laporan Keuangan, SK Gubernur, Regulasi..."
+                      value={customCategory}
+                      onChange={(e) => setCustomCategory(e.target.value)}
+                      className="w-full p-3 bg-white border border-[#A75D42] rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-[#A75D42]/20 font-semibold"
+                    />
+                  </div>
+                )}
               </div>
 
               <div>
@@ -425,21 +506,62 @@ export const PpidManagerTab: React.FC<PpidManagerTabProps> = ({
                 </div>
 
                 <div>
-                  <label className="block text-gray-700 font-bold mb-1">Ukuran File</label>
+                  <label className="block text-gray-700 font-bold mb-1">
+                    Ukuran File <span className="text-[10px] text-gray-400 font-normal">(Otomatis)</span>
+                  </label>
                   <input
                     type="text"
-                    required
+                    disabled
+                    readOnly
                     value={docFormData.fileSize}
-                    onChange={(e) => setDocFormData({ ...docFormData, fileSize: e.target.value })}
-                    className="w-full p-3 bg-gray-50 border border-gray-200 rounded-xl text-xs"
+                    className="w-full p-3 bg-gray-100 text-gray-500 border border-gray-200 rounded-xl text-xs font-mono font-bold cursor-not-allowed select-none opacity-80"
                   />
                 </div>
               </div>
 
-              <div className="p-5 border-2 border-dashed border-gray-300 rounded-2xl text-center bg-gray-50/80 hover:bg-gray-50 cursor-pointer transition-colors">
-                <Upload className="w-7 h-7 text-[#1A3628] mx-auto mb-1" />
-                <p className="font-extrabold text-gray-800">Pilih Berkas PDF Dokumen Resmi</p>
-                <span className="text-[10px] text-gray-400">Format PDF Maksimal 15 MB</span>
+              <div>
+                <label className="block text-gray-700 font-bold mb-1">
+                  Waktu / Tanggal Upload <span className="text-[10px] text-gray-400 font-normal">(Otomatis)</span>
+                </label>
+                <input
+                  type="text"
+                  disabled
+                  readOnly
+                  value={docFormData.uploadDate}
+                  className="w-full p-3 bg-gray-100 text-gray-500 border border-gray-200 rounded-xl text-xs font-mono font-bold cursor-not-allowed select-none opacity-80"
+                />
+              </div>
+
+              <input
+                type="file"
+                ref={fileInputRef}
+                onChange={handleFileChange}
+                accept=".pdf,application/pdf"
+                className="hidden"
+              />
+              <div 
+                onClick={() => fileInputRef.current?.click()}
+                className={`p-5 border-2 border-dashed rounded-2xl text-center cursor-pointer transition-all ${
+                  selectedFileName
+                    ? 'border-emerald-500 bg-emerald-50/60 hover:bg-emerald-50'
+                    : 'border-gray-300 bg-gray-50/80 hover:bg-gray-50'
+                }`}
+              >
+                {selectedFileName ? (
+                  <div className="space-y-1">
+                    <CheckCircle2 className="w-8 h-8 text-emerald-600 mx-auto mb-1 animate-bounce" />
+                    <p className="font-extrabold text-emerald-900 text-xs truncate max-w-xs mx-auto">{selectedFileName}</p>
+                    <span className="text-[10px] text-emerald-700 font-medium">
+                      Berkas PDF Terpilih • Ukuran & Tanggal Otomatis Diperbarui (Klik untuk Mengganti)
+                    </span>
+                  </div>
+                ) : (
+                  <>
+                    <Upload className="w-7 h-7 text-[#1A3628] mx-auto mb-1" />
+                    <p className="font-extrabold text-gray-800">Pilih Berkas PDF Dokumen Resmi</p>
+                    <span className="text-[10px] text-gray-400">Format PDF Maksimal 15 MB • Ukuran & Waktu Terisi Otomatis</span>
+                  </>
+                )}
               </div>
 
               <div className="flex items-center justify-end gap-3 pt-5 border-t border-gray-100">
@@ -458,6 +580,128 @@ export const PpidManagerTab: React.FC<PpidManagerTabProps> = ({
                 </button>
               </div>
             </form>
+          </div>
+        </div>,
+        document.body
+      )}
+
+      {/* Preview Document Modal (Portal Render) */}
+      {previewDoc && createPortal(
+        <div className="fixed inset-0 z-50 overflow-y-auto flex items-center justify-center p-4">
+          <div 
+            className="fixed inset-0 bg-black/70 backdrop-blur-sm transition-opacity"
+            onClick={() => setPreviewDoc(null)}
+          />
+
+          <div className="bg-white max-w-3xl w-full h-[90vh] p-6 sm:p-8 rounded-3xl border border-gray-100 shadow-2xl relative z-10 my-auto animate-fadeIn flex flex-col">
+            <div className="flex items-center justify-between pb-4 border-b border-gray-100 shrink-0">
+              <div className="flex items-center gap-3">
+                <div className="p-2.5 bg-emerald-50 text-emerald-800 rounded-2xl">
+                  <FileText className="w-6 h-6 text-[#1A3628]" />
+                </div>
+                <div>
+                  <h3 className="font-extrabold text-base text-[#111827] leading-snug">{previewDoc.title}</h3>
+                  <div className="flex items-center gap-2 mt-1 text-[11px]">
+                    <span className="px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-extrabold text-[10px]">
+                      {previewDoc.category}
+                    </span>
+                    <span className="text-gray-300">•</span>
+                    <span className="text-gray-600 font-bold">Tahun {previewDoc.year}</span>
+                    <span className="text-gray-300">•</span>
+                    <span className="text-gray-500 font-mono font-bold">{previewDoc.fileSize}</span>
+                  </div>
+                </div>
+              </div>
+
+              <div className="flex items-center gap-2 shrink-0">
+                {previewDoc.downloadUrl && previewDoc.downloadUrl !== '#' && (
+                  <a
+                    href={previewDoc.downloadUrl}
+                    download
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="px-4 py-2 bg-[#1A3628] text-white rounded-full text-xs font-bold hover:bg-[#A75D42] transition-all inline-flex items-center gap-1.5 shadow-sm"
+                  >
+                    <Download className="w-3.5 h-3.5" />
+                    <span>Unduh Berkas</span>
+                  </a>
+                )}
+                <button
+                  onClick={() => setPreviewDoc(null)}
+                  className="p-2 rounded-full text-gray-400 hover:text-gray-700 bg-gray-100 hover:bg-gray-200 transition-colors"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
+            </div>
+
+            <div className="flex-1 my-4 bg-gray-100/90 rounded-2xl border border-gray-200 overflow-hidden relative flex flex-col">
+              {previewDoc.downloadUrl && (previewDoc.downloadUrl.startsWith('blob:') || previewDoc.downloadUrl.startsWith('http') || previewDoc.downloadUrl.endsWith('.pdf')) ? (
+                <iframe
+                  src={previewDoc.downloadUrl}
+                  className="w-full h-full border-0 min-h-[440px]"
+                  title={previewDoc.title}
+                />
+              ) : (
+                <div className="w-full h-full overflow-y-auto p-4 sm:p-8 flex flex-col items-center bg-gray-200/80">
+                  <div className="bg-white max-w-2xl w-full p-6 sm:p-10 rounded-2xl shadow-xl border border-gray-200 relative font-serif text-gray-800 space-y-6">
+                    <div className="text-center border-b-2 border-double border-gray-900 pb-4 space-y-1 font-sans">
+                      <h2 className="text-xs sm:text-sm font-bold uppercase tracking-wider text-gray-900">
+                        Pemerintah Provinsi Sulawesi Tengah
+                      </h2>
+                      <h3 className="text-sm sm:text-base font-extrabold uppercase tracking-widest text-[#1A3628]">
+                        Biro Administrasi Pimpinan
+                      </h3>
+                      <p className="text-[10px] text-gray-500">
+                        Jl. Sam Ratulangi No. 101 Palu, Sulawesi Tengah • Email: biroadpim@sultengprov.go.id
+                      </p>
+                    </div>
+
+                    <div className="text-center space-y-2 font-sans">
+                      <span className="inline-block text-[10px] font-mono uppercase tracking-widest bg-emerald-50 text-emerald-800 px-3 py-1 rounded-full font-bold">
+                        DOKUMEN RESMI PPID • KATEGORI: {previewDoc.category.toUpperCase()}
+                      </span>
+                      <h4 className="text-base sm:text-lg font-extrabold text-gray-900 pt-1 leading-snug">
+                        {previewDoc.title}
+                      </h4>
+                      <div className="text-[11px] font-mono text-gray-500">
+                        Nomor Registrasi: PPID-SULTENG/{previewDoc.year}/{previewDoc.id.toUpperCase()}
+                      </div>
+                    </div>
+
+                    <div className="bg-gray-50 p-4 rounded-xl border border-gray-200 text-xs font-sans space-y-2">
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                        <div><span className="text-gray-500 font-semibold">Tahun Anggaran:</span> <span className="font-bold text-gray-900">{previewDoc.year}</span></div>
+                        <div><span className="text-gray-500 font-semibold">Ukuran File:</span> <span className="font-mono font-bold text-gray-900">{previewDoc.fileSize}</span></div>
+                        <div><span className="text-gray-500 font-semibold">Waktu Upload:</span> <span className="font-bold text-gray-900">{previewDoc.uploadDate || '26 Jul 2026, 16:50 WITA'}</span></div>
+                        <div><span className="text-gray-500 font-semibold">Status Akses:</span> <span className="font-extrabold text-emerald-700">Terbuka Untuk Publik</span></div>
+                      </div>
+                    </div>
+
+                    <div className="space-y-3 text-xs leading-relaxed text-gray-700 font-sans">
+                      <p className="font-serif italic text-gray-600 bg-emerald-50/50 p-3 rounded-lg border border-emerald-100">
+                        "Pratinjau digital resmi dokumen publik Biro Administrasi Pimpinan Provinsi Sulawesi Tengah."
+                      </p>
+                      <p>
+                        Berkas <strong>{previewDoc.title}</strong> telah diverifikasi oleh tim PPID Utama dan siap dipublikasikan.
+                      </p>
+                    </div>
+
+                    <div className="pt-6 border-t border-gray-200 flex flex-col sm:flex-row items-center justify-between gap-4 font-sans">
+                      <div className="text-[10px] text-gray-400 font-mono">
+                        Waktu Upload: {previewDoc.uploadDate || '26 Jul 2026'}
+                        <br />
+                        Digital ID: {previewDoc.id}
+                      </div>
+                      <div className="border-2 border-emerald-700/80 rounded-xl px-4 py-2 text-center rotate-[-2deg] bg-emerald-50/60 shadow-sm">
+                        <span className="block text-[9px] font-bold text-emerald-800 tracking-widest uppercase">PPID PROVINSI SULTENG</span>
+                        <span className="block text-[11px] font-extrabold text-emerald-900">PRATINJAU DOKUMEN RESMI</span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              )}
+            </div>
           </div>
         </div>,
         document.body
