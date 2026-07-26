@@ -1,14 +1,26 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { ArrowRight, Download, FileArchive, X, Clock, UserCheck } from 'lucide-react';
 import { MOCK_NEWS, NewsItem } from '../data/mockData';
+import api from '../api';
 
 interface NewsSectionProps {
   onOpenPressKit: (news: NewsItem) => void;
 }
 
 export const NewsSection: React.FC<NewsSectionProps> = ({ onOpenPressKit }) => {
+  const [newsList, setNewsList] = useState<NewsItem[]>(MOCK_NEWS);
   const [selectedNews, setSelectedNews] = useState<NewsItem | null>(null);
+
+  useEffect(() => {
+    async function loadNews() {
+      const res = await api.news.getPublicNews();
+      if (res.success && res.data) {
+        setNewsList(res.data);
+      }
+    }
+    loadNews();
+  }, []);
 
   return (
     <section id="berita" className="py-24 bg-[#F9FAFB] relative border-t border-gray-100">
@@ -53,7 +65,7 @@ export const NewsSection: React.FC<NewsSectionProps> = ({ onOpenPressKit }) => {
 
         {/* News Grid (3 Columns matching design reference) */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-          {MOCK_NEWS.map((news, idx) => (
+          {newsList.map((news, idx) => (
             <motion.article
               key={news.id}
               initial={{ opacity: 0, y: 30 }}
@@ -139,55 +151,72 @@ export const NewsSection: React.FC<NewsSectionProps> = ({ onOpenPressKit }) => {
       {/* Full Article Reader Modal for Citizens */}
       <AnimatePresence>
         {selectedNews && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm overflow-y-auto">
+          <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-black/60 backdrop-blur-md overflow-hidden">
             <motion.div
               initial={{ opacity: 0, scale: 0.95 }}
               animate={{ opacity: 1, scale: 1 }}
               exit={{ opacity: 0, scale: 0.95 }}
-              className="bg-white rounded-3xl max-w-3xl w-full p-6 sm:p-10 shadow-2xl relative my-8 border border-gray-100"
+              className="bg-white rounded-3xl max-w-3xl w-full max-h-[90vh] flex flex-col shadow-2xl relative border border-gray-100 overflow-hidden my-auto"
             >
-              <button
-                onClick={() => setSelectedNews(null)}
-                className="absolute top-6 right-6 p-2 rounded-full text-gray-400 hover:text-gray-700 hover:bg-gray-100 transition-colors"
-              >
-                <X className="w-5 h-5" />
-              </button>
-
-              {/* Category & Writer Meta */}
-              <div className="flex items-center gap-2 text-xs font-bold text-adpim-primary uppercase tracking-wider mb-2">
-                <span>{selectedNews.category}</span>
-                <span>•</span>
-                <span className="text-gray-500 font-medium">{selectedNews.time}</span>
-                <span>•</span>
-                <span className="text-gray-500 font-medium lowercase">oleh {selectedNews.author}</span>
+              {/* Sticky Header Bar */}
+              <div className="flex items-center justify-between p-4 sm:px-8 sm:py-5 border-b border-gray-100 bg-white shrink-0 z-10">
+                <div className="flex items-center gap-2 text-xs font-bold text-adpim-primary uppercase tracking-wider min-w-0 pr-4">
+                  <span className="shrink-0">{selectedNews.category}</span>
+                  <span className="text-gray-300">•</span>
+                  <span className="text-gray-500 font-medium shrink-0">{selectedNews.time}</span>
+                  <span className="text-gray-300 hidden sm:inline">•</span>
+                  <span className="text-gray-500 font-medium lowercase truncate hidden sm:inline">oleh {selectedNews.author}</span>
+                </div>
+                <button
+                  onClick={() => setSelectedNews(null)}
+                  className="p-2 rounded-full text-gray-400 hover:text-gray-700 hover:bg-gray-100 transition-colors shrink-0"
+                  title="Tutup Modal"
+                >
+                  <X className="w-5 h-5" />
+                </button>
               </div>
 
-              {/* Title */}
-              <h2 className="text-2xl sm:text-3xl font-extrabold text-gray-900 leading-tight mb-6">
-                {selectedNews.title}
-              </h2>
+              {/* Scrollable Content Body */}
+              <div className="flex-1 overflow-y-auto p-6 sm:p-8 space-y-6 text-gray-700 text-sm sm:text-base leading-relaxed">
+                {/* Title */}
+                <h2 className="text-2xl sm:text-3xl font-extrabold text-gray-900 leading-tight">
+                  {selectedNews.title}
+                </h2>
 
-              {/* Full Article Main Image */}
-              <div className="h-64 sm:h-96 rounded-2xl overflow-hidden mb-8 bg-gray-100 shadow-sm">
-                <img
-                  src={selectedNews.image}
-                  alt={selectedNews.title}
-                  className="w-full h-full object-cover"
-                />
-              </div>
+                {/* Full Article Main Image */}
+                <div className="rounded-2xl overflow-hidden bg-gray-100 shadow-sm max-h-[380px]">
+                  <img
+                    src={selectedNews.image}
+                    alt={selectedNews.title}
+                    className="w-full h-full max-h-[380px] object-cover"
+                  />
+                </div>
 
-              {/* Complete Multi-Paragraph Article Content for Citizens */}
-              <div className="space-y-4 text-sm sm:text-base text-gray-700 leading-relaxed border-b border-gray-200 pb-8 mb-6">
-                {selectedNews.paragraphs.map((para, index) => (
-                  <p key={index}>{para}</p>
-                ))}
+                {/* Complete Multi-Paragraph Article Content */}
+                <div className="space-y-4 text-gray-700 leading-relaxed font-normal whitespace-pre-line border-b border-gray-100 pb-6">
+                  {selectedNews.paragraphs.map((para, index) => {
+                    const lines = para.split('\n').filter((l) => l.trim().length > 0);
+                    if (lines.length > 1) {
+                      return (
+                        <div key={index} className="space-y-4">
+                          {lines.map((line, lIdx) => (
+                            <p key={lIdx} className="leading-relaxed text-gray-700 text-justify">{line}</p>
+                          ))}
+                        </div>
+                      );
+                    }
+                    return (
+                      <p key={index} className="leading-relaxed text-gray-700 text-justify">{para}</p>
+                    );
+                  })}
+                </div>
               </div>
 
               {/* Reader Action Footer */}
-              <div className="flex items-center justify-between pt-2">
+              <div className="flex items-center justify-between p-4 sm:px-8 sm:py-5 border-t border-gray-100 bg-gray-50 shrink-0 z-10">
                 <button
                   onClick={() => setSelectedNews(null)}
-                  className="px-6 py-2.5 rounded-full bg-gray-900 text-white text-xs font-bold hover:bg-gray-800 transition-colors"
+                  className="px-6 py-2.5 rounded-full bg-gray-900 text-white text-xs font-bold hover:bg-gray-800 transition-colors shadow-sm"
                 >
                   Tutup Bacaan
                 </button>

@@ -4,6 +4,8 @@ import { User, Lock, Eye, EyeOff, ArrowRight, ArrowLeft, ShieldCheck, CheckCircl
 import logoSulteng from '../../assets/logosulteng.png';
 import logoAdpim from '../../assets/Logo-05.png';
 
+import api from '../api';
+
 interface LoginPageProps {
   onLoginSuccess: (role?: string) => void;
   onExitToPublic: () => void;
@@ -20,7 +22,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onLoginSuccess, onExitToPu
   const [forgotEmail, setForgotEmail] = useState('');
   const [forgotSent, setForgotSent] = useState(false);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setErrorMsg('');
 
@@ -34,10 +36,13 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onLoginSuccess, onExitToPu
     }
 
     setIsLoading(true);
-    setTimeout(() => {
-      setIsLoading(false);
-      onLoginSuccess();
-    }, 600);
+    const res = await api.auth.login(emailOrNip, password);
+    setIsLoading(false);
+    if (res.success && res.data) {
+      onLoginSuccess(res.data.role);
+    } else {
+      setErrorMsg(res.message || 'Login gagal. Email/NIP atau kata sandi tidak cocok.');
+    }
   };
 
   const handleQuickLogin = (email: string, pass: string) => {
@@ -65,7 +70,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onLoginSuccess, onExitToPu
         <div className="hidden lg:flex lg:w-[50%] xl:w-[52%] bg-[#1A3628] relative flex-col items-center justify-center p-12 overflow-hidden border-r border-[#244A38]">
           {/* Decorative Pattern Background */}
           <div className="absolute inset-0 opacity-[0.07] pointer-events-none bg-[radial-gradient(#ffffff_1px,transparent_1px)] [background-size:24px_24px]" />
-          
+
           {/* Subtle Ambient Glows */}
           <div className="absolute top-1/4 left-1/4 w-96 h-96 bg-[#2D5A44]/40 rounded-full blur-3xl pointer-events-none" />
           <div className="absolute bottom-1/4 right-1/4 w-96 h-96 bg-[#0F261C]/80 rounded-full blur-3xl pointer-events-none" />
@@ -91,7 +96,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onLoginSuccess, onExitToPu
             {/* Dual Logo Container */}
             <div className="flex items-center justify-center gap-6 mb-10 bg-white/5 p-5 rounded-3xl backdrop-blur-md border border-white/10 shadow-2xl">
               {/* Logo 1: Pemprov Sulteng */}
-              <motion.div 
+              <motion.div
                 whileHover={{ scale: 1.05 }}
                 className="w-20 h-20 sm:w-24 sm:h-24 rounded-2xl bg-white/10 p-2.5 flex items-center justify-center border border-white/20 shadow-inner group"
               >
@@ -99,17 +104,14 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onLoginSuccess, onExitToPu
                   src={logoSulteng}
                   alt="Logo Provinsi Sulawesi Tengah"
                   className="w-full h-full object-contain filter drop-shadow-md group-hover:scale-110 transition-transform duration-300"
-                  onError={(e) => {
-                    (e.target as HTMLImageElement).src = '/assets/logosulteng.png';
-                  }}
                 />
               </motion.div>
 
-              {/* Elegant Vertical Divider Line */}
-              <div className="h-14 w-[1px] bg-gradient-to-b from-white/10 via-white/40 to-white/10" />
+              {/* Divider Line */}
+              <div className="h-12 w-px bg-white/20" />
 
               {/* Logo 2: Biro Adpim (Logo-05) */}
-              <motion.div 
+              <motion.div
                 whileHover={{ scale: 1.05 }}
                 className="w-20 h-20 sm:w-24 sm:h-24 rounded-2xl bg-white/10 p-2.5 flex items-center justify-center border border-white/20 shadow-inner group"
               >
@@ -126,67 +128,69 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onLoginSuccess, onExitToPu
 
             {/* Main Branding Text */}
             <h1 className="text-3xl sm:text-4xl xl:text-5xl font-extrabold text-white tracking-tight leading-tight drop-shadow-md">
-              Portal Cerdas CMS
+              Login Administrator
             </h1>
-            <p className="mt-4 text-sm sm:text-base text-emerald-100/80 font-medium leading-relaxed max-w-md">
-              Sistem Manajemen Konten Administrasi Pimpinan
+            <p className="mt-4 text-sm sm:text-base text-slate-300 font-normal leading-relaxed">
+              Sistem Manajemen Konten Terpadu & Governance Biro Administrasi Pimpinan Provinsi Sulawesi Tengah
             </p>
 
-            {/* Official Badge */}
-            <div className="mt-8 inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-emerald-950/60 border border-emerald-500/30 text-emerald-300 text-xs font-semibold">
+            {/* Security Badge Pill */}
+            <div className="mt-8 inline-flex items-center gap-2 px-4 py-2 rounded-full bg-[#132A1F] border border-[#234A38] text-xs font-semibold text-emerald-300">
               <ShieldCheck className="w-4 h-4 text-emerald-400" />
-              <span>Akses Terautentikasi Internal Pemprov Sulteng</span>
+              <span>Akses Terproteksi RBAC (Role-Based Access Control)</span>
             </div>
           </motion.div>
 
-          {/* Bottom Footer Credit on Left Side */}
-          <div className="absolute bottom-8 left-0 right-0 text-center text-xs text-white/40 font-normal">
-            Biro Administrasi Pimpinan • Pemerintah Provinsi Sulawesi Tengah
+          {/* Footer Attribution */}
+          <div className="absolute bottom-8 text-center text-xs text-white/40 font-medium">
+            Portal Digital Biro Adpim Sulteng v2.0
           </div>
         </div>
 
-        {/* RIGHT PANEL: Clean White Modern Login Form */}
-        <div className="w-full lg:w-[50%] xl:w-[48%] bg-white flex flex-col justify-between p-8 sm:p-12 lg:p-16 overflow-y-auto">
-          {/* Mobile Top Header Option */}
-          <div className="flex items-center justify-between lg:hidden mb-8">
+        {/* RIGHT PANEL: Sleek White Login Form Card */}
+        <div className="w-full lg:w-[50%] xl:w-[48%] bg-white flex flex-col justify-between p-8 sm:p-14 lg:p-16 relative overflow-y-auto">
+          {/* Mobile Top Navigation Back to Public */}
+          <div className="lg:hidden flex items-center justify-between mb-8 pb-4 border-b border-slate-100">
+            <div className="flex items-center gap-3">
+              <img src={logoSulteng} alt="Logo" className="w-8 h-8 object-contain" />
+              <span className="font-extrabold text-sm text-slate-900">Biro Adpim Sulteng</span>
+            </div>
             <button
               onClick={onExitToPublic}
-              className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600 hover:text-[#1A3628] transition-colors"
+              className="text-xs font-semibold text-[#1A3628] hover:underline flex items-center gap-1"
             >
-              <ArrowLeft className="w-4 h-4" />
-              <span>Beranda Utama</span>
+              <span>Beranda</span>
+              <ArrowRight className="w-3.5 h-3.5" />
             </button>
-            <div className="flex items-center gap-2">
-              <img src={logoSulteng} alt="Logo" className="w-7 h-7 object-contain" />
-              <span className="font-extrabold text-sm text-[#1A3628]">ADPIM CMS</span>
-            </div>
           </div>
 
-          {/* Center Form Wrapper */}
-          <div className="my-auto max-w-md w-full mx-auto">
-            {/* Form Title Header */}
-            <div className="mb-10 text-left">
-              <h2 className="text-3xl sm:text-4xl font-extrabold text-slate-900 tracking-tight">
-                Selamat Datang
+          <div className="max-w-md w-full mx-auto my-auto py-6">
+            {/* Form Header */}
+            <div className="text-left mb-8">
+              <span className="text-[11px] font-extrabold tracking-widest text-[#9A5B32] uppercase bg-[#9A5B32]/10 px-3 py-1 rounded-full inline-block mb-3">
+                CMS GOVERNANCE
+              </span>
+              <h2 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
+                Selamat Datang Kembali
               </h2>
-              <p className="mt-2 text-sm text-slate-500 font-normal">
-                Silakan masuk menggunakan kredensial Anda.
+              <p className="text-xs sm:text-sm text-slate-500 font-normal mt-1.5">
+                Masukkan kredensial akun administrator Anda untuk mengakses dashboard manajemen.
               </p>
             </div>
 
-            {/* Error Banner */}
+            {/* Error Banner Notification */}
             {errorMsg && (
               <motion.div
-                initial={{ opacity: 0, y: -6 }}
+                initial={{ opacity: 0, y: -8 }}
                 animate={{ opacity: 1, y: 0 }}
-                className="mb-6 p-3.5 rounded-xl bg-red-50 border border-red-200 text-xs font-semibold text-red-600 flex items-center gap-2"
+                className="mb-6 p-4 rounded-xl bg-red-50 border border-red-200 text-red-700 text-xs font-semibold flex items-center gap-3 shadow-sm"
               >
-                <div className="w-1.5 h-1.5 rounded-full bg-red-500 shrink-0" />
+                <div className="w-2 h-2 rounded-full bg-red-500 shrink-0" />
                 <span>{errorMsg}</span>
               </motion.div>
             )}
 
-            {/* Login Form */}
+            {/* Main Login Form */}
             <form onSubmit={handleSubmit} className="space-y-6">
               {/* Field 1: EMAIL / NIP */}
               <div className="text-left">
@@ -259,7 +263,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onLoginSuccess, onExitToPu
               <button
                 type="submit"
                 disabled={isLoading}
-                className="w-full py-3.5 px-6 rounded-xl bg-[#1A3628] hover:bg-[#142A1F] text-white text-xs font-extrabold uppercase tracking-wider transition-all duration-200 shadow-md hover:shadow-lg flex items-center justify-center gap-2 group cursor-pointer disabled:opacity-75"
+                className="w-full py-4 bg-[#1A3628] hover:bg-[#234836] active:bg-[#132A1F] text-white font-extrabold text-sm rounded-xl shadow-lg hover:shadow-xl transition-all duration-200 flex items-center justify-center gap-2 tracking-wider group focus:outline-none focus:ring-2 focus:ring-[#1A3628]/30"
               >
                 {isLoading ? (
                   <div className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
@@ -275,38 +279,48 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onLoginSuccess, onExitToPu
             {/* Quick Fast Login Presets (Demo Mode Helper) */}
             <div className="mt-8 pt-6 border-t border-slate-100 text-left">
               <p className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider mb-3">
-                Simulasi Kredensial Cepat (Demo):
+                Kredensial Cepat Peran RBAC (Demo):
               </p>
-              <div className="flex flex-wrap gap-2">
+              <div className="grid grid-cols-2 gap-2">
                 <button
                   type="button"
                   onClick={() => handleQuickLogin('superadmin@sultengprov.go.id', 'admin123')}
-                  className="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition-colors"
+                  className="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition-colors text-left"
                 >
-                  ⚡ Super Admin
-                </button>
-                <button
-                  type="button"
-                  onClick={() => handleQuickLogin('editor.berita@sultengprov.go.id', 'editor123')}
-                  className="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition-colors"
-                >
-                  📰 Editor Berita
+                  ⚡ <span className="font-bold">Super_admin</span>
+                  <br />
+                  <span className="text-[10px] text-slate-500 font-normal">Pass: admin123</span>
                 </button>
                 <button
                   type="button"
                   onClick={() => handleQuickLogin('admin.agenda@sultengprov.go.id', 'agenda123')}
-                  className="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition-colors"
+                  className="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition-colors text-left"
                 >
-                  📅 Admin Agenda
+                  📅 <span className="font-bold">Admin_protokol</span>
+                  <br />
+                  <span className="text-[10px] text-slate-500 font-normal">Pass: agenda123</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleQuickLogin('editor.berita@sultengprov.go.id', 'editor123')}
+                  className="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition-colors text-left"
+                >
+                  📰 <span className="font-bold">Admin_MKP</span>
+                  <br />
+                  <span className="text-[10px] text-slate-500 font-normal">Pass: editor123</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleQuickLogin('admin.ppid@sultengprov.go.id', 'ppid123')}
+                  className="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition-colors text-left"
+                >
+                  🛡️ <span className="font-bold">Admin_ppid</span>
+                  <br />
+                  <span className="text-[10px] text-slate-500 font-normal">Pass: ppid123</span>
                 </button>
               </div>
             </div>
-          </div>
-
-          {/* Form Bottom Footer Copyright */}
-          <div className="pt-8 text-center text-xs text-slate-400 font-normal">
-            © 2024 Pemerintah Provinsi Sulawesi Tengah. All rights reserved.
-          </div>
+          </div>   
         </div>
       </div>
 

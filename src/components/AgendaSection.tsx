@@ -1,13 +1,25 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { MapPin, Shirt, Clock, ChevronRight, X, UserCheck } from 'lucide-react';
 import { MOCK_AGENDAS, AgendaItem } from '../data/mockData';
 import { Schedule7DaysModal } from './Schedule7DaysModal';
+import api from '../api';
 
 export const AgendaSection: React.FC = () => {
   const [activeTab, setActiveTab] = useState<'gubernur' | 'wagub' | 'sekda'>('gubernur');
+  const [agendas, setAgendas] = useState<AgendaItem[]>(MOCK_AGENDAS);
   const [selectedAgenda, setSelectedAgenda] = useState<AgendaItem | null>(null);
   const [schedule7DaysOpen, setSchedule7DaysOpen] = useState(false);
+
+  useEffect(() => {
+    async function loadAgendas() {
+      const res = await api.agendas.getPublicAgendas(activeTab);
+      if (res.success && res.data) {
+        setAgendas(res.data);
+      }
+    }
+    loadAgendas();
+  }, [activeTab]);
 
   const tabs: { key: 'gubernur' | 'wagub' | 'sekda'; label: string }[] = [
     { key: 'gubernur', label: 'Gubernur' },
@@ -15,7 +27,7 @@ export const AgendaSection: React.FC = () => {
     { key: 'sekda', label: 'Sekretaris Daerah' },
   ];
 
-  const filteredAgendas = MOCK_AGENDAS.filter((ag) => ag.official === activeTab);
+  const filteredAgendas = agendas.filter((ag) => ag.official === activeTab);
 
   return (
     <section id="agenda" className="py-24 bg-white relative">

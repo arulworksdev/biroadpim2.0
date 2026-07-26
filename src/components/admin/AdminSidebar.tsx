@@ -11,11 +11,13 @@ import {
   ChevronRight,
   Sparkles,
   Camera,
-  LogOut
+  LogOut,
+  Building2,
+  UserCheck
 } from 'lucide-react';
 import { RbacRole, RBAC_ROLES } from '../../data/adminMockData';
 
-export type AdminTab = 'overview' | 'agenda' | 'news' | 'gallery' | 'ppid' | 'users' | 'logs';
+export type AdminTab = 'overview' | 'agenda' | 'news' | 'gallery' | 'ppid' | 'users' | 'logs' | 'profil-cms' | 'layanan-cms';
 
 interface AdminSidebarProps {
   activeTab: AdminTab;
@@ -38,18 +40,20 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({
 
   // Helper check if current role can view a specific tab
   const canAccessTab = (tab: AdminTab): boolean => {
-    if (activeRole === 'super_admin') return true;
+    if (activeRole === 'Super_admin') return true;
     switch (tab) {
       case 'overview':
       case 'logs':
         return true;
       case 'agenda':
-        return activeRole === 'keprotokolan';
+        return activeRole === 'Admin_protokol';
       case 'news':
       case 'gallery':
-        return activeRole === 'kehumasan';
+      case 'profil-cms':
+      case 'layanan-cms':
+        return activeRole === 'Admin_MKP';
       case 'ppid':
-        return activeRole === 'ppid';
+        return activeRole === 'Admin_ppid';
       case 'users':
         return false;
       default:
@@ -71,6 +75,13 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({
       title: 'UTAMA',
       items: [
         { id: 'overview', label: 'Ringkasan CMS', icon: LayoutDashboard, roleLabel: 'Semua Peran' },
+      ],
+    },
+    {
+      title: 'MANAJEMEN NAVBAR & PROFIL',
+      items: [
+        { id: 'profil-cms', label: 'Kelola Menu Profil', icon: Building2, roleLabel: 'Kehumasan' },
+        { id: 'layanan-cms', label: 'Kelola Menu Layanan', icon: UserCheck, roleLabel: 'Kehumasan' },
       ],
     },
     {

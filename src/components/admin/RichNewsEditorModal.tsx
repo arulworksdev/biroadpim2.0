@@ -1,23 +1,23 @@
 import React, { useState, useRef } from 'react';
 import { createPortal } from 'react-dom';
-import { 
-  X, 
-  Bold, 
-  Italic, 
-  Underline, 
-  Quote, 
-  List, 
-  ImageIcon, 
-  Upload, 
-  Eye, 
-  Edit3, 
-  Sparkles, 
-  FileText, 
-  Download, 
-  Clock, 
-  Tag, 
-  CheckCircle2, 
-  Plus, 
+import {
+  X,
+  Bold,
+  Italic,
+  Underline,
+  Quote,
+  List,
+  ImageIcon,
+  Upload,
+  Eye,
+  Edit3,
+  Sparkles,
+  FileText,
+  Download,
+  Clock,
+  Tag,
+  CheckCircle2,
+  Plus,
   Trash2,
   Globe,
   ExternalLink
@@ -47,22 +47,22 @@ export const RichNewsEditorModal: React.FC<RichNewsEditorModalProps> = ({
   // Form State
   const [title, setTitle] = useState(initialData?.title || '');
   const [category, setCategory] = useState(initialData?.category || 'Rilis Pers');
-  const [author, setAuthor] = useState(initialData?.author || 'Tim Humas Biro Adpim Sulteng');
+  const [author, setAuthor] = useState(initialData?.author || 'Tim Materi & Komunikasi Pimpinan');
   const [summary, setSummary] = useState(initialData?.summary || '');
   const [image, setImage] = useState(initialData?.image || '');
   const [imageCaption, setImageCaption] = useState(initialData?.imageCaption || '');
   const [status, setStatus] = useState<'Published' | 'Terjadwal' | 'Draft'>(initialData?.status || 'Published');
   const [scheduledDate, setScheduledDate] = useState(initialData?.scheduledDate || '26 Okt 2024, 09:00 WITA');
   const [tagsInput, setTagsInput] = useState(initialData?.tags ? initialData.tags.join(', ') : 'Gubernur, Digitalisasi, Sulteng');
-  
+
   // Paragraphs & Rich Content
   const [paragraphs, setParagraphs] = useState<string[]>(
-    initialData?.paragraphs && initialData.paragraphs.length > 0 
-      ? initialData.paragraphs 
+    initialData?.paragraphs && initialData.paragraphs.length > 0
+      ? initialData.paragraphs
       : [
-          'Pemerintah Provinsi Sulawesi Tengah secara resmi meluncurkan inisiatif percepatan transformasi digital terpadu di seluruh wilayah kabupaten/kota.',
-          'Gubernur menegaskan bahwa integrasi sistem informasi layanan publik akan memberikan kemudahan akses bagi seluruh warga, sekaligus memastikan transparansi dan akuntabilitas tata kelola pemerintahan.'
-        ]
+        'Pemerintah Provinsi Sulawesi Tengah secara resmi meluncurkan inisiatif percepatan transformasi digital terpadu di seluruh wilayah kabupaten/kota.',
+        'Gubernur menegaskan bahwa integrasi sistem informasi layanan publik akan memberikan kemudahan akses bagi seluruh warga, sekaligus memastikan transparansi dan akuntabilitas tata kelola pemerintahan.'
+      ]
   );
   const [quoteText, setQuoteText] = useState('Transformasi digital birokrasi bukan sekadar modernisasi perangkat, melainkan komitmen pelayanan yang transparan dan tepat sasaran untuk masyarakat Sulawesi Tengah.');
 
@@ -132,7 +132,7 @@ export const RichNewsEditorModal: React.FC<RichNewsEditorModalProps> = ({
   return createPortal(
     <div className="fixed inset-0 z-50 overflow-y-auto flex items-center justify-center p-2 sm:p-4">
       {/* Dedicated Backdrop Overlay */}
-      <div 
+      <div
         className="fixed inset-0 bg-black/60 backdrop-blur-sm transition-opacity"
         onClick={onClose}
       />
@@ -156,11 +156,10 @@ export const RichNewsEditorModal: React.FC<RichNewsEditorModalProps> = ({
               <button
                 type="button"
                 onClick={() => setActiveTab('edit')}
-                className={`px-4 py-1.5 text-xs font-bold uppercase tracking-wider rounded-full flex items-center gap-1.5 transition-all ${
-                  activeTab === 'edit'
-                    ? 'bg-[#A75D42] text-white shadow-md'
-                    : 'text-emerald-200/70 hover:text-white'
-                }`}
+                className={`px-4 py-1.5 text-xs font-bold uppercase tracking-wider rounded-full flex items-center gap-1.5 transition-all ${activeTab === 'edit'
+                  ? 'bg-[#A75D42] text-white shadow-md'
+                  : 'text-emerald-200/70 hover:text-white'
+                  }`}
               >
                 <Edit3 className="w-3.5 h-3.5" /> Editor Mode
               </button>
@@ -168,11 +167,10 @@ export const RichNewsEditorModal: React.FC<RichNewsEditorModalProps> = ({
               <button
                 type="button"
                 onClick={() => setActiveTab('preview')}
-                className={`px-4 py-1.5 text-xs font-bold uppercase tracking-wider rounded-full flex items-center gap-1.5 transition-all ${
-                  activeTab === 'preview'
-                    ? 'bg-[#A75D42] text-white shadow-md'
-                    : 'text-emerald-200/70 hover:text-white'
-                }`}
+                className={`px-4 py-1.5 text-xs font-bold uppercase tracking-wider rounded-full flex items-center gap-1.5 transition-all ${activeTab === 'preview'
+                  ? 'bg-[#A75D42] text-white shadow-md'
+                  : 'text-emerald-200/70 hover:text-white'
+                  }`}
               >
                 <Eye className="w-3.5 h-3.5" /> Pratinjau Berita
               </button>
@@ -756,13 +754,12 @@ export const RichNewsEditorModal: React.FC<RichNewsEditorModalProps> = ({
         <div className="p-4 sm:p-5 bg-gray-50 border-t border-gray-200 flex items-center justify-between shrink-0">
           <div className="flex items-center gap-2 text-xs">
             <span className="text-gray-500 font-medium">Status Terpilih:</span>
-            <span className={`font-extrabold px-3 py-1 rounded-full text-[11px] ${
-              status === 'Published'
-                ? 'bg-emerald-100 text-emerald-800'
-                : status === 'Terjadwal'
+            <span className={`font-extrabold px-3 py-1 rounded-full text-[11px] ${status === 'Published'
+              ? 'bg-emerald-100 text-emerald-800'
+              : status === 'Terjadwal'
                 ? 'bg-blue-100 text-blue-800'
                 : 'bg-gray-200 text-gray-700'
-            }`}>
+              }`}>
               {status}
             </span>
           </div>

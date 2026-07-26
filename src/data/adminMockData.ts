@@ -1,6 +1,6 @@
 import { AgendaItem, NewsItem, PpidDocument, MOCK_AGENDAS, MOCK_NEWS, MOCK_PPID_DOCS } from './mockData';
 
-export type RbacRole = 'super_admin' | 'keprotokolan' | 'kehumasan' | 'ppid';
+export type RbacRole = 'Super_admin' | 'Admin_protokol' | 'Admin_MKP' | 'Admin_ppid';
 
 export interface RbacRoleInfo {
   id: RbacRole;
@@ -10,27 +10,27 @@ export interface RbacRoleInfo {
 }
 
 export const RBAC_ROLES: Record<RbacRole, RbacRoleInfo> = {
-  super_admin: {
-    id: 'super_admin',
+  Super_admin: {
+    id: 'Super_admin',
     name: 'Super Admin',
     description: 'Akses penuh seluruh modul, konfigurasi sistem, dan manajemen pengguna',
     badgeColor: 'bg-red-100 text-red-800 border-red-200',
   },
-  keprotokolan: {
-    id: 'keprotokolan',
-    name: 'Staf Keprotokolan',
+  Admin_protokol: {
+    id: 'Admin_protokol',
+    name: 'Admin Protokol',
     description: 'Pengelolaan Agenda Pimpinan (Gubernur, Wagub, Sekda) & jadwal resmi',
     badgeColor: 'bg-emerald-100 text-emerald-800 border-emerald-200',
   },
-  kehumasan: {
-    id: 'kehumasan',
-    name: 'Staf Kehumasan',
+  Admin_MKP: {
+    id: 'Admin_MKP',
+    name: 'Admin MKP',
     description: 'Publikasi Berita, Press Release, Galeri Foto/Video & Press Kit Jurnalis',
     badgeColor: 'bg-amber-100 text-amber-800 border-amber-200',
   },
-  ppid: {
-    id: 'ppid',
-    name: 'Staf PPID',
+  Admin_ppid: {
+    id: 'Admin_ppid',
+    name: 'Admin PPID',
     description: 'Unggah Dokumen Publik (Renstra/Renja/SOP) & Respon Permohonan Informasi Warga',
     badgeColor: 'bg-blue-100 text-blue-800 border-blue-200',
   },
@@ -52,7 +52,7 @@ export interface CmsActivityLog {
   userName: string;
   userRole: RbacRole;
   action: 'CREATE' | 'UPDATE' | 'DELETE' | 'PUBLISH' | 'RESPONSE';
-  module: 'Agenda' | 'Berita & Press Kit' | 'Galeri & Dokumentasi' | 'Dokumen PPID' | 'Permohonan PPID' | 'Pengguna & RBAC' | 'Sistem RBAC';
+  module: 'Agenda' | 'Berita & Press Kit' | 'Galeri & Dokumentasi' | 'Dokumen PPID' | 'Permohonan PPID' | 'Pengguna & RBAC' | 'Sistem RBAC' | 'Profil' | 'Layanan';
   description: string;
   ipAddress: string;
   status: 'Berhasil' | 'Gagal';
@@ -60,6 +60,7 @@ export interface CmsActivityLog {
 
 export interface CmsPpidRequest {
   id: string;
+  ticketNumber?: string;
   applicantName: string;
   applicantEmail: string;
   applicantPhone: string;
@@ -78,7 +79,7 @@ export const INITIAL_CMS_USERS: CmsUser[] = [
     id: 'usr-1',
     name: 'H. Moh. Rizal, S.STP, M.Si',
     email: 'rizal.admin@sultengprov.go.id',
-    role: 'super_admin',
+    role: 'Super_admin',
     avatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&q=80&w=200',
     status: 'Aktif',
     lastLogin: 'Hari ini, 09:42 WITA',
@@ -87,7 +88,7 @@ export const INITIAL_CMS_USERS: CmsUser[] = [
     id: 'usr-2',
     name: 'Ahmad Farhan, S.IP',
     email: 'farhan.protokol@sultengprov.go.id',
-    role: 'keprotokolan',
+    role: 'Admin_protokol',
     avatar: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&q=80&w=200',
     status: 'Aktif',
     lastLogin: 'Hari ini, 08:15 WITA',
@@ -96,7 +97,7 @@ export const INITIAL_CMS_USERS: CmsUser[] = [
     id: 'usr-3',
     name: 'Dina Kusuma, S.I.Kom',
     email: 'dina.humas@sultengprov.go.id',
-    role: 'kehumasan',
+    role: 'Admin_MKP',
     avatar: 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?auto=format&fit=crop&q=80&w=200',
     status: 'Aktif',
     lastLogin: 'Kemarin, 16:30 WITA',
@@ -105,7 +106,7 @@ export const INITIAL_CMS_USERS: CmsUser[] = [
     id: 'usr-4',
     name: 'Budi Santoso, S.H.',
     email: 'budi.ppid@sultengprov.go.id',
-    role: 'ppid',
+    role: 'Admin_ppid',
     avatar: 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&q=80&w=200',
     status: 'Aktif',
     lastLogin: '24 Okt 2024, 11:20 WITA',
@@ -172,7 +173,7 @@ export const INITIAL_ACTIVITY_LOGS: CmsActivityLog[] = [
     id: 'log-101',
     timestamp: '25 Okt 2024, 14:25 WITA',
     userName: 'Ahmad Farhan, S.IP',
-    userRole: 'keprotokolan',
+    userRole: 'Admin_protokol',
     action: 'CREATE',
     module: 'Agenda',
     description: 'Menambahkan agenda baru Gubernur: Rapat Persiapan Peringatan Hari Jadi Sulteng',
@@ -183,7 +184,7 @@ export const INITIAL_ACTIVITY_LOGS: CmsActivityLog[] = [
     id: 'log-102',
     timestamp: '25 Okt 2024, 11:10 WITA',
     userName: 'Dina Kusuma, S.I.Kom',
-    userRole: 'kehumasan',
+    userRole: 'Admin_MKP',
     action: 'PUBLISH',
     module: 'Berita & Press Kit',
     description: 'Menerbitkan berita "Pemerintah Provinsi Percepat Digitalisasi Layanan Publik" beserta Paket Press Kit (.docx & .zip)',
@@ -194,7 +195,7 @@ export const INITIAL_ACTIVITY_LOGS: CmsActivityLog[] = [
     id: 'log-103',
     timestamp: '24 Okt 2024, 16:05 WITA',
     userName: 'Budi Santoso, S.H.',
-    userRole: 'ppid',
+    userRole: 'Admin_ppid',
     action: 'RESPONSE',
     module: 'Permohonan PPID',
     description: 'Memperbarui status permohonan REQ-003 menjadi Disetujui dan mengirimkan file tanggapan',
@@ -205,10 +206,10 @@ export const INITIAL_ACTIVITY_LOGS: CmsActivityLog[] = [
     id: 'log-104',
     timestamp: '24 Okt 2024, 09:30 WITA',
     userName: 'H. Moh. Rizal, S.STP, M.Si',
-    userRole: 'super_admin',
+    userRole: 'Super_admin',
     action: 'UPDATE',
     module: 'Pengguna & RBAC',
-    description: 'Mengubah hak akses pengguna Dina Kusuma menjadi Staf Kehumasan',
+    description: 'Mengubah hak akses pengguna Dina Kusuma menjadi Admin MKP',
     ipAddress: '180.252.10.01',
     status: 'Berhasil',
   },
@@ -216,7 +217,7 @@ export const INITIAL_ACTIVITY_LOGS: CmsActivityLog[] = [
     id: 'log-105',
     timestamp: '23 Okt 2024, 15:40 WITA',
     userName: 'Budi Santoso, S.H.',
-    userRole: 'ppid',
+    userRole: 'Admin_ppid',
     action: 'CREATE',
     module: 'Dokumen PPID',
     description: 'Mengunggah dokumen baru: SOP Pengelolaan Media & Liputan 2024.pdf',

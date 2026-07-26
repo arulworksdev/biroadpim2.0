@@ -40,6 +40,10 @@ export const OverviewTab: React.FC<OverviewTabProps> = ({
   const pendingRequests = ppidRequests.filter((r) => r.status === 'Menunggu' || r.status === 'Diproses').length;
   const upcomingAgendasCount = agendas.filter((a) => a.status === 'Akan Datang' || a.status === 'Berlangsung').length;
 
+  const canManageAgenda = activeRole === 'Super_admin' || activeRole === 'Admin_protokol';
+  const canManageNews = activeRole === 'Super_admin' || activeRole === 'Admin_MKP';
+  const canManagePpid = activeRole === 'Super_admin' || activeRole === 'Admin_ppid';
+
   return (
     <div className="space-y-8 animate-fadeIn">
       {/* Banner Welcome */}
@@ -66,12 +70,14 @@ export const OverviewTab: React.FC<OverviewTabProps> = ({
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
         {/* Stat 1: Agenda Pimpinan */}
         <div 
-          onClick={() => onNavigateTab('agenda')}
-          className="bg-white p-6 rounded-2xl border border-gray-100 hover:border-[#1A3628] hover:shadow-xl transition-all duration-300 cursor-pointer group shadow-sm hover:-translate-y-1"
+          onClick={() => canManageAgenda && onNavigateTab('agenda')}
+          className={`bg-white p-6 rounded-2xl border border-gray-100 transition-all duration-300 shadow-sm ${
+            canManageAgenda ? 'hover:border-[#1A3628] hover:shadow-xl cursor-pointer group hover:-translate-y-1' : 'opacity-70 cursor-not-allowed'
+          }`}
         >
           <div className="flex items-center justify-between text-gray-500 mb-3">
             <span className="text-xs uppercase tracking-wider font-extrabold text-gray-400">Agenda Aktif</span>
-            <div className="w-9 h-9 rounded-xl bg-emerald-50 text-[#1A3628] flex items-center justify-center group-hover:bg-[#1A3628] group-hover:text-white transition-colors">
+            <div className="w-9 h-9 rounded-xl bg-emerald-50 text-[#1A3628] flex items-center justify-center">
               <Calendar className="w-5 h-5" />
             </div>
           </div>
@@ -80,18 +86,20 @@ export const OverviewTab: React.FC<OverviewTabProps> = ({
           </div>
           <div className="flex items-center justify-between text-xs text-gray-600 border-t border-gray-100 pt-3 mt-3 font-semibold">
             <span>Dari Total {agendas.length} Agenda</span>
-            <ArrowUpRight className="w-4 h-4 text-[#A75D42]" />
+            {canManageAgenda ? <ArrowUpRight className="w-4 h-4 text-[#A75D42]" /> : <span className="text-[10px] text-gray-400">Khusus Protokol</span>}
           </div>
         </div>
 
         {/* Stat 2: Berita & Press Kit */}
         <div 
-          onClick={() => onNavigateTab('news')}
-          className="bg-white p-6 rounded-2xl border border-gray-100 hover:border-[#1A3628] hover:shadow-xl transition-all duration-300 cursor-pointer group shadow-sm hover:-translate-y-1"
+          onClick={() => canManageNews && onNavigateTab('news')}
+          className={`bg-white p-6 rounded-2xl border border-gray-100 transition-all duration-300 shadow-sm ${
+            canManageNews ? 'hover:border-[#1A3628] hover:shadow-xl cursor-pointer group hover:-translate-y-1' : 'opacity-70 cursor-not-allowed'
+          }`}
         >
           <div className="flex items-center justify-between text-gray-500 mb-3">
             <span className="text-xs uppercase tracking-wider font-extrabold text-gray-400">Berita & Press Kit</span>
-            <div className="w-9 h-9 rounded-xl bg-emerald-50 text-[#1A3628] flex items-center justify-center group-hover:bg-[#1A3628] group-hover:text-white transition-colors">
+            <div className="w-9 h-9 rounded-xl bg-emerald-50 text-[#1A3628] flex items-center justify-center">
               <Newspaper className="w-5 h-5" />
             </div>
           </div>
@@ -100,18 +108,20 @@ export const OverviewTab: React.FC<OverviewTabProps> = ({
           </div>
           <div className="flex items-center justify-between text-xs text-gray-600 border-t border-gray-100 pt-3 mt-3 font-semibold">
             <span>Siaran Pers & Dokumen .docx</span>
-            <ArrowUpRight className="w-4 h-4 text-[#A75D42]" />
+            {canManageNews ? <ArrowUpRight className="w-4 h-4 text-[#A75D42]" /> : <span className="text-[10px] text-gray-400">Khusus MKP</span>}
           </div>
         </div>
 
         {/* Stat 3: Dokumen PPID */}
         <div 
-          onClick={() => onNavigateTab('ppid')}
-          className="bg-white p-6 rounded-2xl border border-gray-100 hover:border-[#1A3628] hover:shadow-xl transition-all duration-300 cursor-pointer group shadow-sm hover:-translate-y-1"
+          onClick={() => canManagePpid && onNavigateTab('ppid')}
+          className={`bg-white p-6 rounded-2xl border border-gray-100 transition-all duration-300 shadow-sm ${
+            canManagePpid ? 'hover:border-[#1A3628] hover:shadow-xl cursor-pointer group hover:-translate-y-1' : 'opacity-70 cursor-not-allowed'
+          }`}
         >
           <div className="flex items-center justify-between text-gray-500 mb-3">
             <span className="text-xs uppercase tracking-wider font-extrabold text-gray-400">Dokumen PPID</span>
-            <div className="w-9 h-9 rounded-xl bg-emerald-50 text-[#1A3628] flex items-center justify-center group-hover:bg-[#1A3628] group-hover:text-white transition-colors">
+            <div className="w-9 h-9 rounded-xl bg-emerald-50 text-[#1A3628] flex items-center justify-center">
               <FileText className="w-5 h-5" />
             </div>
           </div>
@@ -120,18 +130,20 @@ export const OverviewTab: React.FC<OverviewTabProps> = ({
           </div>
           <div className="flex items-center justify-between text-xs text-gray-600 border-t border-gray-100 pt-3 mt-3 font-semibold">
             <span>Renstra, Renja & SOP</span>
-            <ArrowUpRight className="w-4 h-4 text-[#A75D42]" />
+            {canManagePpid ? <ArrowUpRight className="w-4 h-4 text-[#A75D42]" /> : <span className="text-[10px] text-gray-400">Khusus PPID</span>}
           </div>
         </div>
 
         {/* Stat 4: Permohonan PPID Pending */}
         <div 
-          onClick={() => onNavigateTab('ppid')}
-          className="bg-white p-6 rounded-2xl border border-gray-100 hover:border-[#1A3628] hover:shadow-xl transition-all duration-300 cursor-pointer group shadow-sm hover:-translate-y-1"
+          onClick={() => canManagePpid && onNavigateTab('ppid')}
+          className={`bg-white p-6 rounded-2xl border border-gray-100 transition-all duration-300 shadow-sm ${
+            canManagePpid ? 'hover:border-[#1A3628] hover:shadow-xl cursor-pointer group hover:-translate-y-1' : 'opacity-70 cursor-not-allowed'
+          }`}
         >
           <div className="flex items-center justify-between text-gray-500 mb-3">
             <span className="text-xs uppercase tracking-wider font-extrabold text-gray-400">Permohonan Warga</span>
-            <div className="w-9 h-9 rounded-xl bg-amber-50 text-[#A75D42] flex items-center justify-center group-hover:bg-[#A75D42] group-hover:text-white transition-colors">
+            <div className="w-9 h-9 rounded-xl bg-amber-50 text-[#A75D42] flex items-center justify-center">
               <AlertCircle className="w-5 h-5" />
             </div>
           </div>
@@ -157,26 +169,44 @@ export const OverviewTab: React.FC<OverviewTabProps> = ({
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
           <button
             onClick={onOpenAddAgendaModal}
-            className="flex items-center justify-center gap-2 p-4 bg-[#1A3628] text-white rounded-2xl hover:bg-[#234534] transition-all hover:scale-[1.02] text-xs font-bold uppercase tracking-wider shadow-md"
+            disabled={!canManageAgenda}
+            className={`flex items-center justify-center gap-2 p-4 rounded-2xl text-xs font-bold uppercase tracking-wider shadow-md transition-all ${
+              canManageAgenda
+                ? 'bg-[#1A3628] text-white hover:bg-[#234534] hover:scale-[1.02]'
+                : 'bg-gray-100 text-gray-400 border border-gray-200 cursor-not-allowed opacity-60'
+            }`}
           >
             <Plus className="w-4 h-4 text-[#A75D42]" />
             <span>Tambah Agenda Pimpinan</span>
+            {!canManageAgenda && <span className="text-[10px] bg-gray-200 text-gray-600 px-1.5 py-0.5 rounded">Terkunci</span>}
           </button>
 
           <button
             onClick={onOpenAddNewsModal}
-            className="flex items-center justify-center gap-2 p-4 bg-white border border-gray-200 text-gray-800 rounded-2xl hover:border-[#1A3628] hover:text-[#1A3628] transition-all hover:scale-[1.02] text-xs font-bold uppercase tracking-wider shadow-sm"
+            disabled={!canManageNews}
+            className={`flex items-center justify-center gap-2 p-4 rounded-2xl text-xs font-bold uppercase tracking-wider shadow-sm transition-all ${
+              canManageNews
+                ? 'bg-white border border-gray-200 text-gray-800 hover:border-[#1A3628] hover:text-[#1A3628] hover:scale-[1.02]'
+                : 'bg-gray-100 text-gray-400 border border-gray-200 cursor-not-allowed opacity-60'
+            }`}
           >
             <Plus className="w-4 h-4 text-[#A75D42]" />
             <span>Tulis Berita & Press Kit</span>
+            {!canManageNews && <span className="text-[10px] bg-gray-200 text-gray-600 px-1.5 py-0.5 rounded">Terkunci</span>}
           </button>
 
           <button
             onClick={onOpenAddPpidModal}
-            className="flex items-center justify-center gap-2 p-4 bg-white border border-gray-200 text-gray-800 rounded-2xl hover:border-[#1A3628] hover:text-[#1A3628] transition-all hover:scale-[1.02] text-xs font-bold uppercase tracking-wider shadow-sm"
+            disabled={!canManagePpid}
+            className={`flex items-center justify-center gap-2 p-4 rounded-2xl text-xs font-bold uppercase tracking-wider shadow-sm transition-all ${
+              canManagePpid
+                ? 'bg-white border border-gray-200 text-gray-800 hover:border-[#1A3628] hover:text-[#1A3628] hover:scale-[1.02]'
+                : 'bg-gray-100 text-gray-400 border border-gray-200 cursor-not-allowed opacity-60'
+            }`}
           >
             <Plus className="w-4 h-4 text-[#A75D42]" />
             <span>Unggah Dokumen PPID</span>
+            {!canManagePpid && <span className="text-[10px] bg-gray-200 text-gray-600 px-1.5 py-0.5 rounded">Terkunci</span>}
           </button>
         </div>
       </div>

@@ -1,7 +1,10 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { X, Search, FileText, Download, Eye, CheckCircle2, ShieldCheck, Send } from 'lucide-react';
 import { MOCK_PPID_DOCS, PpidDocument } from '../data/mockData';
+
+import api from '../api';
+import { showSuccessAlert } from '../utils/sweetalert';
 
 interface PpidModalProps {
   isOpen: boolean;
@@ -13,6 +16,9 @@ export const PpidModal: React.FC<PpidModalProps> = ({ isOpen, onClose }) => {
   const [searchQuery, setSearchQuery] = useState('');
   const [previewDoc, setPreviewDoc] = useState<PpidDocument | null>(null);
   const [formSubmitted, setFormSubmitted] = useState(false);
+  const [ticketNum, setTicketNum] = useState('');
+
+  const [ppidDocs, setPpidDocs] = useState<PpidDocument[]>(MOCK_PPID_DOCS);
 
   // Form states
   const [formData, setFormData] = useState({
@@ -23,21 +29,51 @@ export const PpidModal: React.FC<PpidModalProps> = ({ isOpen, onClose }) => {
     requestPurpose: '',
   });
 
+  useEffect(() => {
+    async function loadDocs() {
+      const res = await api.ppid.getPublicDocuments();
+      if (res.success && res.data && res.data.length > 0) {
+        setPpidDocs(res.data);
+      }
+    }
+    if (isOpen) {
+      loadDocs();
+    }
+  }, [isOpen]);
+
   if (!isOpen) return null;
 
-  const filteredDocs = MOCK_PPID_DOCS.filter(
+  const filteredDocs = ppidDocs.filter(
     (doc) =>
       doc.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
       doc.category.toLowerCase().includes(searchQuery.toLowerCase())
   );
 
-  const handleSubmitForm = (e: React.FormEvent) => {
+  const handleSubmitForm = async (e: React.FormEvent) => {
     e.preventDefault();
-    setFormSubmitted(true);
-    setTimeout(() => {
-      setFormSubmitted(false);
-      onClose();
-    }, 2500);
+    const res = await api.ppid.submitRequest({
+      applicantName: formData.fullName,
+      applicantEmail: formData.email,
+      applicantPhone: formData.phone,
+      nik: formData.nik,
+      category: 'Regulasi Birokrasi',
+      requestDetails: formData.requestPurpose,
+      requestedDocName: 'Dokumen Permohonan Warga',
+    });
+
+    if (res.success && res.data) {
+      const generatedTicket = res.data.ticketNumber || res.data.id;
+      setTicketNum(generatedTicket);
+      setFormSubmitted(true);
+      showSuccessAlert(
+        `Permohonan informasi publik Anda berhasil terdaftar dengan nomor tiket: ${generatedTicket}. Tim PPID Biro Adpim akan memproses permohonan Anda.`,
+        'Permohonan Berhasil Dikirim!'
+      );
+      setTimeout(() => {
+        setFormSubmitted(false);
+        onClose();
+      }, 3000);
+    }
   };
 
   return (

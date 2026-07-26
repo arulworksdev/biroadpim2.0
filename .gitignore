@@ -27,3 +27,8 @@ dist-ssr
 .env
 .env.local
 .env.*.local
+
+# Sensitive files & credentials
+files/supabase_credential.txt
+*_credential.txt
+

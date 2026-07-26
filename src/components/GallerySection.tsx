@@ -1,14 +1,26 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Play, Maximize2, X, Image as ImageIcon } from 'lucide-react';
 import { MOCK_GALLERY, GalleryItem } from '../data/mockData';
+import api from '../api';
 
 export const GallerySection: React.FC = () => {
+  const [galleryItems, setGalleryItems] = useState<GalleryItem[]>(MOCK_GALLERY);
   const [activeMedia, setActiveMedia] = useState<GalleryItem | null>(null);
 
+  useEffect(() => {
+    async function loadGallery() {
+      const res = await api.gallery.getPublicGallery();
+      if (res.success && res.data && res.data.length > 0) {
+        setGalleryItems(res.data);
+      }
+    }
+    loadGallery();
+  }, []);
+
   // Group items to match the exact visual layout from reference image
-  const tallItem = MOCK_GALLERY[0]; // Left large tall image (gubernur.jpeg)
-  const rightItems = MOCK_GALLERY.slice(1); // Right column 3 items
+  const tallItem = galleryItems[0] || MOCK_GALLERY[0];
+  const rightItems = galleryItems.slice(1);
 
   return (
     <section id="galeri" className="py-24 bg-white relative">

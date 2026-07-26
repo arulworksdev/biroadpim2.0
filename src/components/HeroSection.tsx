@@ -4,7 +4,7 @@ import { Calendar, ArrowDown } from 'lucide-react';
 
 export const HeroSection: React.FC = () => {
   return (
-    <section id="hero" className="relative min-h-[90vh] md:min-h-screen flex items-center justify-start pt-24 pb-16 overflow-hidden">
+    <section id="hero" className="relative min-h-[90vh] md:min-h-screen flex items-center justify-center pt-24 pb-16 overflow-hidden">
       {/* Background Image with Gradient Overlay */}
       <div className="absolute inset-0 z-0">
         <img
@@ -15,12 +15,12 @@ export const HeroSection: React.FC = () => {
             (e.target as HTMLImageElement).src = '/assets/hero.jpeg';
           }}
         />
-        {/* Dark subtle gradient overlay to match reference image */}
-        <div className="absolute inset-0 bg-gradient-to-r from-black/80 via-black/55 to-black/30" />
+        {/* Dark subtle gradient overlay */}
+        <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/45 to-black/30" />
       </div>
 
-      {/* Content Container - Left Aligned Layout */}
-      <div className="relative z-10 max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 text-left text-white flex flex-col items-start w-full">
+      {/* Content Container - Center Aligned Layout */}
+      <div className="relative z-10 max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 text-center text-white flex flex-col items-center">
         {/* Top Tag Badge */}
         <motion.div
           initial={{ opacity: 0, y: 20 }}
@@ -37,7 +37,7 @@ export const HeroSection: React.FC = () => {
           initial={{ opacity: 0, y: 25 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.7, delay: 0.2 }}
-          className="text-3xl sm:text-5xl md:text-6xl font-extrabold tracking-tight text-white leading-[1.15] max-w-4xl drop-shadow-sm text-left"
+          className="text-3xl sm:text-5xl md:text-6xl font-extrabold tracking-tight text-white leading-[1.15] max-w-4xl drop-shadow-sm"
         >
           Transformasi & Transparansi Sulawesi Tengah
         </motion.h1>
@@ -47,7 +47,7 @@ export const HeroSection: React.FC = () => {
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.7, delay: 0.3 }}
-          className="mt-6 text-base sm:text-lg md:text-xl text-gray-200 font-normal max-w-2xl leading-relaxed drop-shadow text-left"
+          className="mt-6 text-base sm:text-lg md:text-xl text-gray-200 font-normal max-w-2xl leading-relaxed drop-shadow"
         >
           Pusat informasi strategis kebijakan dan agenda pimpinan daerah. Menghadirkan layanan publik yang cepat, akurat, dan terbuka untuk publik.
         </motion.p>
@@ -57,7 +57,7 @@ export const HeroSection: React.FC = () => {
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.7, delay: 0.4 }}
-          className="mt-8 flex flex-col sm:flex-row items-start gap-4"
+          className="mt-8 flex flex-col sm:flex-row items-center gap-4"
         >
           <motion.a
             whileHover={{ scale: 1.04 }}

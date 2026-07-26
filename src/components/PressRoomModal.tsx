@@ -14,8 +14,82 @@ export const PressRoomModal: React.FC<PressRoomModalProps> = ({ isOpen, onClose,
 
   if (!isOpen) return null;
 
-  const handleDownload = (fileName: string) => {
-    setDownloadSuccess(fileName);
+  const handleDownload = (fileName: string, fileType: 'docx' | 'zip' = 'docx') => {
+    try {
+      if (fileType === 'docx') {
+        const title = selectedNews?.title || fileName.replace(/\.docx$/i, '');
+        const date = selectedNews?.time || new Date().toLocaleDateString('id-ID');
+        const author = selectedNews?.author || 'Tim Humas Biro Adpim Sulteng';
+        const summary = selectedNews?.summary || '';
+        const paragraphsHtml = selectedNews?.paragraphs && selectedNews.paragraphs.length > 0
+          ? selectedNews.paragraphs.map((p) => `<p style="margin-bottom: 14px; text-align: justify; text-indent: 30px; line-height: 1.6;">${p}</p>`).join('')
+          : `<p style="margin-bottom: 14px; text-align: justify; text-indent: 30px; line-height: 1.6;">${summary}</p>`;
+
+        const docxContent = `
+          <html xmlns:o='urn:schemas-microsoft-com:office:office' xmlns:w='urn:schemas-microsoft-com:office:word' xmlns='http://www.w3.org/TR/REC-html40'>
+          <head>
+            <meta charset='utf-8'>
+            <title>${title}</title>
+            <style>
+              body { font-family: 'Calibri', 'Arial', sans-serif; font-size: 11pt; color: #111827; margin: 40px; }
+              h1 { font-size: 18pt; color: #142B1F; margin-bottom: 8px; font-weight: bold; }
+              .meta { font-size: 9pt; color: #6B7280; font-weight: bold; text-transform: uppercase; margin-bottom: 20px; border-bottom: 2px solid #142B1F; padding-bottom: 8px; }
+              .summary-box { font-style: italic; font-weight: bold; background-color: #F3F4F6; padding: 12px 16px; border-left: 4px solid #A75D42; margin-bottom: 24px; }
+            </style>
+          </head>
+          <body>
+            <h1>${title}</h1>
+            <div class="meta">RILIS PERS RESMI BIRO ADPIM SULTENG &bull; ${date} &bull; OLEH: ${author}</div>
+            ${summary ? `<div class="summary-box">${summary}</div>` : ''}
+            <div>${paragraphsHtml}</div>
+          </body>
+          </html>
+        `;
+
+        const blob = new Blob(['\ufeff' + docxContent], { type: 'application/msword' });
+        const downloadUrl = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = downloadUrl;
+        link.download = fileName.toLowerCase().endsWith('.docx') || fileName.toLowerCase().endsWith('.doc')
+          ? fileName
+          : `${fileName}.docx`;
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        URL.revokeObjectURL(downloadUrl);
+      } else {
+        if (selectedNews?.image && (selectedNews.image.startsWith('data:') || selectedNews.image.startsWith('http') || selectedNews.image.startsWith('/assets'))) {
+          const link = document.createElement('a');
+          link.href = selectedNews.image;
+          const cleanName = fileName.replace(/\.zip$/i, '');
+          link.download = `${cleanName}_Foto.jpg`;
+          document.body.appendChild(link);
+          link.click();
+          document.body.removeChild(link);
+        } else {
+          const zipMetadata = `PEMERINTAH PROVINSI SULAWESI TENGAH\nBIRO ADMINISTRASI PIMPINAN\n\n` +
+            `PAKET FOTO DOKUMENTASI MEDIA KIT (.ZIP)\n` +
+            `Judul: ${selectedNews?.title || fileName}\n` +
+            `Tanggal: ${selectedNews?.time || ''}\n` +
+            `Penulis: ${selectedNews?.author || ''}\n\n` +
+            `Seluruh aset foto dalam berkas ini merupakan hak cipta Biro Adpim Prov. Sulteng.`;
+          const blob = new Blob([zipMetadata], { type: 'application/zip' });
+          const downloadUrl = URL.createObjectURL(blob);
+          const link = document.createElement('a');
+          link.href = downloadUrl;
+          link.download = fileName.toLowerCase().endsWith('.zip') ? fileName : `${fileName}.zip`;
+          document.body.appendChild(link);
+          link.click();
+          document.body.removeChild(link);
+          URL.revokeObjectURL(downloadUrl);
+        }
+      }
+
+      setDownloadSuccess(fileName);
+    } catch (err) {
+      console.error('Download error:', err);
+    }
+
     setTimeout(() => {
       setDownloadSuccess(null);
     }, 3000);
