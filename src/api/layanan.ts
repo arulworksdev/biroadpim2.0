@@ -103,7 +103,29 @@ export const layananApi = {
   // --- FOTO RESMI ---
   async getFotoResmi(): Promise<ApiResponse<FotoResmiItem[]>> {
     try {
-      const { data, error } = await supabase
+      // 1. Check local storage if user edited locally
+      const savedLocal = localStorage.getItem('adpim_cms_foto_resmi');
+      if (savedLocal) {
+        const parsedList: FotoResmiItem[] = JSON.parse(savedLocal);
+        if (parsedList && parsedList.length > 0) {
+          for (const item of parsedList) {
+            await supabase.from('foto_resmi').upsert({
+              id: item.id,
+              nama: item.nama,
+              jabatan: item.jabatan,
+              busana: item.busana,
+              foto_url: item.fotoUrl,
+              resolusi: item.resolusi,
+              status: item.status,
+              updated_at: new Date().toISOString(),
+            });
+          }
+          return { success: true, data: parsedList };
+        }
+      }
+
+      // 2. Fetch from Supabase
+      const { data } = await supabase
         .from('foto_resmi')
         .select('*')
         .order('created_at', { ascending: true });
@@ -121,7 +143,7 @@ export const layananApi = {
         return { success: true, data: list };
       }
 
-      // Auto-seed default foto resmi into Supabase if empty
+      // 3. Fallback auto-seed
       for (const item of DEFAULT_FOTO_RESMI) {
         await supabase.from('foto_resmi').upsert({
           id: item.id,
@@ -146,6 +168,10 @@ export const layananApi = {
     };
 
     try {
+      const currentList = (await this.getFotoResmi()).data || [];
+      const updatedList = [newItem, ...currentList];
+      localStorage.setItem('adpim_cms_foto_resmi', JSON.stringify(updatedList));
+
       await supabase.from('foto_resmi').insert({
         id: newItem.id,
         nama: newItem.nama,
@@ -173,6 +199,10 @@ export const layananApi = {
 
   async updateFotoResmi(updatedItem: FotoResmiItem, actor: string = 'Admin Kehumasan'): Promise<ApiResponse<FotoResmiItem>> {
     try {
+      const currentList = (await this.getFotoResmi()).data || [];
+      const updatedList = currentList.map((f) => (f.id === updatedItem.id ? updatedItem : f));
+      localStorage.setItem('adpim_cms_foto_resmi', JSON.stringify(updatedList));
+
       await supabase.from('foto_resmi').update({
         nama: updatedItem.nama,
         jabatan: updatedItem.jabatan,
@@ -200,6 +230,10 @@ export const layananApi = {
 
   async deleteFotoResmi(id: string, actor: string = 'Admin Kehumasan'): Promise<ApiResponse<boolean>> {
     try {
+      const currentList = (await this.getFotoResmi()).data || [];
+      const updatedList = currentList.filter((f) => f.id !== id);
+      localStorage.setItem('adpim_cms_foto_resmi', JSON.stringify(updatedList));
+
       await supabase.from('foto_resmi').delete().eq('id', id);
     } catch (e) {
       console.error('Error deleting foto_resmi on Supabase:', e);
@@ -220,7 +254,31 @@ export const layananApi = {
   // --- PIDATO PIMPINAN ---
   async getPidato(): Promise<ApiResponse<PidatoItem[]>> {
     try {
-      const { data, error } = await supabase
+      // 1. Check local storage if user edited locally
+      const savedLocal = localStorage.getItem('adpim_cms_pidato');
+      if (savedLocal) {
+        const parsedList: PidatoItem[] = JSON.parse(savedLocal);
+        if (parsedList && parsedList.length > 0) {
+          for (const item of parsedList) {
+            await supabase.from('pidato').upsert({
+              id: item.id,
+              title: item.title,
+              speaker: item.speaker,
+              date: item.date,
+              event: item.event,
+              file_size: item.fileSize,
+              summary: item.summary,
+              naskah_lengkap: item.naskahLengkap,
+              status: item.status || 'Published',
+              updated_at: new Date().toISOString(),
+            });
+          }
+          return { success: true, data: parsedList };
+        }
+      }
+
+      // 2. Fetch from Supabase
+      const { data } = await supabase
         .from('pidato')
         .select('*')
         .order('created_at', { ascending: false });
@@ -240,7 +298,7 @@ export const layananApi = {
         return { success: true, data: list };
       }
 
-      // Auto-seed default pidato into Supabase if empty
+      // 3. Fallback auto-seed
       for (const item of DEFAULT_PIDATO) {
         await supabase.from('pidato').upsert({
           id: item.id,
@@ -267,6 +325,10 @@ export const layananApi = {
     };
 
     try {
+      const currentList = (await this.getPidato()).data || [];
+      const updatedList = [newItem, ...currentList];
+      localStorage.setItem('adpim_cms_pidato', JSON.stringify(updatedList));
+
       await supabase.from('pidato').insert({
         id: newItem.id,
         title: newItem.title,
@@ -296,6 +358,10 @@ export const layananApi = {
 
   async updatePidato(updatedItem: PidatoItem, actor: string = 'Admin Kehumasan'): Promise<ApiResponse<PidatoItem>> {
     try {
+      const currentList = (await this.getPidato()).data || [];
+      const updatedList = currentList.map((p) => (p.id === updatedItem.id ? updatedItem : p));
+      localStorage.setItem('adpim_cms_pidato', JSON.stringify(updatedList));
+
       await supabase.from('pidato').update({
         title: updatedItem.title,
         speaker: updatedItem.speaker,
@@ -325,6 +391,10 @@ export const layananApi = {
 
   async deletePidato(id: string, actor: string = 'Admin Kehumasan'): Promise<ApiResponse<boolean>> {
     try {
+      const currentList = (await this.getPidato()).data || [];
+      const updatedList = currentList.filter((p) => p.id !== id);
+      localStorage.setItem('adpim_cms_pidato', JSON.stringify(updatedList));
+
       await supabase.from('pidato').delete().eq('id', id);
     } catch (e) {
       console.error('Error deleting pidato on Supabase:', e);

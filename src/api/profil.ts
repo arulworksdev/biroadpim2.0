@@ -197,7 +197,24 @@ export const profilApi = {
   // --- TENTANG KAMI ---
   async getTentangKami(): Promise<ApiResponse<TentangKamiData>> {
     try {
-      const { data, error } = await supabase
+      // 1. Prioritaskan jika user baru saja update secara lokal di browser
+      const savedLocal = localStorage.getItem('adpim_cms_tentang_kami');
+      if (savedLocal) {
+        const parsed: TentangKamiData = JSON.parse(savedLocal);
+        // Otomatis sinkronkan data lokal tersebut ke Supabase database
+        await supabase.from('tentang_kami').upsert({
+          id: 'default',
+          deskripsi: parsed.deskripsi,
+          visi: parsed.visi,
+          misi: parsed.misi,
+          tupoksi: parsed.tupoksi,
+          updated_at: new Date().toISOString(),
+        });
+        return { success: true, data: parsed };
+      }
+
+      // 2. Ambil langsung dari Supabase Cloud PostgreSQL
+      const { data } = await supabase
         .from('tentang_kami')
         .select('*')
         .eq('id', 'default')
@@ -215,7 +232,7 @@ export const profilApi = {
         };
       }
 
-      // Auto-seed to Supabase if table is empty
+      // 3. Fallback auto-seed ke Supabase jika kosong
       await supabase.from('tentang_kami').upsert({
         id: 'default',
         deskripsi: DEFAULT_TENTANG_KAMI.deskripsi,
@@ -231,6 +248,7 @@ export const profilApi = {
 
   async updateTentangKami(data: TentangKamiData, actor: string = 'Admin Kehumasan'): Promise<ApiResponse<TentangKamiData>> {
     try {
+      localStorage.setItem('adpim_cms_tentang_kami', JSON.stringify(data));
       await supabase.from('tentang_kami').upsert({
         id: 'default',
         deskripsi: data.deskripsi,
@@ -258,7 +276,29 @@ export const profilApi = {
   // --- PROFIL PIMPINAN ---
   async getPimpinan(): Promise<ApiResponse<ProfilPimpinanItem[]>> {
     try {
-      const { data, error } = await supabase
+      // 1. Prioritaskan jika user baru saja update secara lokal di browser
+      const savedLocal = localStorage.getItem('adpim_cms_pimpinan');
+      if (savedLocal) {
+        const parsedList: ProfilPimpinanItem[] = JSON.parse(savedLocal);
+        if (parsedList && parsedList.length > 0) {
+          for (const item of parsedList) {
+            await supabase.from('profil_pimpinan').upsert({
+              id: item.id,
+              nama: item.nama,
+              jabatan: item.jabatan,
+              role: item.role,
+              foto_url: item.foto,
+              masa_jabatan: item.masaJabatan,
+              deskripsi: item.deskripsi,
+              updated_at: new Date().toISOString(),
+            });
+          }
+          return { success: true, data: parsedList };
+        }
+      }
+
+      // 2. Ambil dari Supabase Cloud PostgreSQL
+      const { data } = await supabase
         .from('profil_pimpinan')
         .select('*')
         .order('created_at', { ascending: true });
@@ -276,7 +316,7 @@ export const profilApi = {
         return { success: true, data: pimpinanList };
       }
 
-      // Auto-seed default pimpinan into Supabase if empty
+      // 3. Fallback auto-seed ke Supabase jika kosong
       for (const item of DEFAULT_PIMPINAN) {
         await supabase.from('profil_pimpinan').upsert({
           id: item.id,
@@ -301,6 +341,10 @@ export const profilApi = {
     };
 
     try {
+      const currentList = (await this.getPimpinan()).data || [];
+      const updatedList = [newItem, ...currentList];
+      localStorage.setItem('adpim_cms_pimpinan', JSON.stringify(updatedList));
+
       await supabase.from('profil_pimpinan').insert({
         id: newItem.id,
         nama: newItem.nama,
@@ -328,6 +372,10 @@ export const profilApi = {
 
   async updatePimpinan(updatedItem: ProfilPimpinanItem, actor: string = 'Admin Kehumasan'): Promise<ApiResponse<ProfilPimpinanItem>> {
     try {
+      const currentList = (await this.getPimpinan()).data || [];
+      const updatedList = currentList.map((p) => (p.id === updatedItem.id ? updatedItem : p));
+      localStorage.setItem('adpim_cms_pimpinan', JSON.stringify(updatedList));
+
       await supabase.from('profil_pimpinan').update({
         nama: updatedItem.nama,
         jabatan: updatedItem.jabatan,
@@ -355,6 +403,10 @@ export const profilApi = {
 
   async deletePimpinan(id: string, actor: string = 'Admin Kehumasan'): Promise<ApiResponse<boolean>> {
     try {
+      const currentList = (await this.getPimpinan()).data || [];
+      const updatedList = currentList.filter((p) => p.id !== id);
+      localStorage.setItem('adpim_cms_pimpinan', JSON.stringify(updatedList));
+
       await supabase.from('profil_pimpinan').delete().eq('id', id);
     } catch (e) {
       console.error('Error deleting profil_pimpinan on Supabase:', e);
@@ -375,7 +427,24 @@ export const profilApi = {
   // --- INFORMASI KEPEGAWAIAN ---
   async getKepegawaian(): Promise<ApiResponse<KepegawaianData>> {
     try {
-      const { data, error } = await supabase
+      // 1. Prioritaskan jika user baru saja update secara lokal di browser
+      const savedLocal = localStorage.getItem('adpim_cms_kepegawaian_v2');
+      if (savedLocal) {
+        const parsed: KepegawaianData = JSON.parse(savedLocal);
+        await supabase.from('kepegawaian').upsert({
+          id: 'default',
+          unit_kerja: parsed.unitKerja,
+          status_pegawai: parsed.statusPegawai,
+          golongan: parsed.golongan,
+          pendidikan: parsed.pendidikan,
+          layanan_list: parsed.layananList,
+          updated_at: new Date().toISOString(),
+        });
+        return { success: true, data: parsed };
+      }
+
+      // 2. Ambil dari Supabase
+      const { data } = await supabase
         .from('kepegawaian')
         .select('*')
         .eq('id', 'default')
@@ -394,7 +463,7 @@ export const profilApi = {
         };
       }
 
-      // Auto-seed to Supabase if table is empty
+      // 3. Fallback auto-seed ke Supabase jika kosong
       await supabase.from('kepegawaian').upsert({
         id: 'default',
         unit_kerja: DEFAULT_KEPEGAWAIAN.unitKerja,
@@ -411,6 +480,7 @@ export const profilApi = {
 
   async updateKepegawaian(data: KepegawaianData, actor: string = 'Admin Kehumasan'): Promise<ApiResponse<KepegawaianData>> {
     try {
+      localStorage.setItem('adpim_cms_kepegawaian_v2', JSON.stringify(data));
       await supabase.from('kepegawaian').upsert({
         id: 'default',
         unit_kerja: data.unitKerja,
