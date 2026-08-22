@@ -31,4 +31,5 @@ dist-ssr
 # Sensitive files & credentials
 files/supabase_credential.txt
 *_credential.txt
+*.zip
 
